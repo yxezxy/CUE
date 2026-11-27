@@ -185,7 +185,7 @@ SCREENS.onb2 = () => screenWrap(`${statusbar()}
 /* 2-1 / 2-2 홈 */
 SCREENS.home = () => {
   const q = S.queue;
-  const hdr = `<div class="between"><span class="t-logo" data-a="logoTap">CUE!</span><div class="row gap12"><button data-a="upload" style="color:var(--ink)" aria-label="캡처 가져오기">${ic('plus', 22, 2)}</button><button data-a="go" data-k="settings" aria-label="설정">${ic('bell', 22, 1.8)}</button></div></div>`;
+  const hdr = `<div class="between"><span class="t-logo" data-a="logoTap">CUE!</span><div class="row" style="gap:19px"><button data-a="go" data-k="settings" style="width:30px;height:24px;font-size:10px;font-weight:700;color:#000;padding-top:9px;line-height:1.45">MY</button><button data-a="go" data-k="lock" aria-label="알림">${ic('bell', 22, 1.8)}</button></div></div>`;
   if (q && q.done < q.total) {
     const batch = q.ids.map(byId).filter(Boolean);
     const doneItems = batch.filter(i => !i.pending);
@@ -443,7 +443,7 @@ SCREENS.search = (p) => {
     ${sec('어디서 캡처했나요', chipRow('app', apps))}
     ${sec('어떤 화면이었나요', chipRow('screen', ['상품', '메뉴·가격', '지도·장소', '대화', '쿠폰']))}
     ${sec('무슨 색이었나요', `<div class="row gap8">${CLUE_COLORS.map(c => `<button class="dot lg" style="background:${c}" data-a="clue" data-k="color" data-v="${c}"></button>`).join('')}</div>`)}
-    ${sec('누구에게 보냈나요', `<div class="chips">${people.map(v => `<button class="chip" style="padding:6px 12px;font-size:12.5px" data-a="person" data-k="${esc(v)}">${esc(v)}</button>`).join('')}</div>`)}
+    ${sec('누구에게 보냈나요', `<div class="chips">${people.map(v => `<button class="chip" style="padding:6px 12px;font-size:12.5px" data-a="clue" data-k="to" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`)}
     ${sec('최근 찾은 것', `<div class="col">${S.recent.map((r, k) => `<div class="row gap10" style="height:32px"><span class="ink3">${ic('clock', 16, 2)}</span><button class="f1" style="text-align:left;font-size:13px;color:var(--ink-2)" data-a="recent" data-k="${esc(r)}">${esc(r)}</button><button class="ink3" data-a="delRecent" data-i="${k}">${ic('x', 16, 2)}</button></div>`).join('')}</div>`)}
   </div></div>${tabbar('search')}`);
 };
@@ -709,8 +709,9 @@ SCREENS.settings = () => {
   const s = CueAI.settings(); const prov = s.provider || 'gemini';
   const key = prov === 'openai' ? (s.openaiKey || '') : (s.geminiKey || '');
   const scen = [['1-1 온보딩부터 다시', 'restartOnb'], ['1-3 Android 캡처 직후 알림 (사진 1장 고르기)', 'demoAndroid'], ['1-4 iOS 공유 시트 (사진 1장 고르기)', 'demoIos'], ['2-3 확인이 필요해요', 'go:review'], ['3-3 오늘의 한 장', 'go:today'], ['3-4 월간 취향 리포트', 'go:report'], ['5-3 잠금화면 알림', 'go:lock'], ['6-2 한 장씩 보기', 'oneByOne']];
-  return screenWrap(`${statusbar()}<div class="nav" style="padding-left:12px">${backBtn()}<span class="t-h2 f1" style="margin-left:4px">설정 · 시연</span></div>
+  return screenWrap(`${statusbar()}<div class="nav" style="padding-left:12px">${backBtn()}<span class="t-h2 f1" style="margin-left:4px">MY</span></div>
   <div class="scroll"><div class="body" style="gap:22px">
+    <div class="col gap10"><p class="t-sec">새 캡처 가져오기</p><button class="btn primary" data-a="upload">사진 고르기 (여러 장)</button></div>
     <div class="field"><label>이름 (홈 인사말)</label><input class="input" id="setName" value="${esc(S.name)}"></div>
     <div class="col gap10"><p class="t-sec">AI 분류</p>
       <div class="seg"><button class="${prov === 'gemini' ? 'on' : ''}" data-a="prov" data-k="gemini">Google Gemini</button><button class="${prov === 'openai' ? 'on' : ''}" data-a="prov" data-k="openai">OpenAI</button></div>
@@ -719,7 +720,6 @@ SCREENS.settings = () => {
       <div class="row gap8"><button class="btn primary" data-a="saveKey">저장</button><button class="btn sub" data-a="testKey">연결 확인</button></div>
       <p class="t-cap" id="keyMsg" style="font-size:12px"></p>
     </div>
-    <div class="col gap10"><p class="t-sec">새 캡처 가져오기</p><button class="btn sub" data-a="upload">사진 고르기 (여러 장)</button></div>
     <div class="col gap4"><p class="t-sec" style="margin-bottom:6px">시연 바로가기</p>${scen.map(([l, a]) => `<button class="between" style="padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;text-align:left" data-a="scen" data-k="${a}"><span>${l}</span><span class="ink3">${ic('right', 16, 2)}</span></button>`).join('')}</div>
     <div class="col gap8"><p class="t-sec">데이터</p><p class="t-cap" style="font-size:12px">캡처 ${live().length}장 (기본 ${live().filter(i => i.sample).length} · 내가 올린 것 ${live().filter(i => !i.sample).length})</p>
       <button class="btn sub" data-a="resetSamples">기본 캡처 50장으로 초기화</button><button class="btn sub" data-a="resetEmpty">빈 상태로 초기화 (참여자 사진만)</button></div>
