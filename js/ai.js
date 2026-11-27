@@ -128,9 +128,14 @@ textBlocks는 최대 8개, box는 이미지 크기를 0~1000으로 정규화한 
   }
 
   async function testKey() {
-    // 1x1 흰 픽셀로 연결 확인
-    const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
-    return classify(px, { today: new Date().toISOString().slice(0, 10), categories: ['생활·정보'], subs: [], rules: [] });
+    // 작은 테스트 이미지(글자가 들어간 쿠폰 모양)로 연결 확인
+    const c = document.createElement('canvas'); c.width = 360; c.height = 640;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffede5'; g.fillRect(0, 0, 360, 640);
+    g.fillStyle = '#ff4d12'; g.font = 'bold 36px sans-serif'; g.fillText('음료 1+1 쿠폰', 40, 280);
+    g.fillStyle = '#121214'; g.font = '24px sans-serif'; g.fillText('12월 31일까지', 40, 330);
+    const img = c.toDataURL('image/jpeg', 0.9);
+    return classify(img, { today: new Date().toISOString().slice(0, 10), categories: ['음식·카페', '생활·정보'], subs: [], rules: [] });
   }
 
   window.CueAI = { classify, testKey, settings };

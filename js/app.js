@@ -72,30 +72,30 @@ const imgURL = {}; // id → 표시용 URL
 function sampleItems() {
   const now = Date.now();
   return window.CUE_SAMPLES.map((s, i) => {
-    const cap = TODAY() - s.d * DAY + ((i * 37) % 600 + 540) * 60000;
+    const cap = TODAY() - s.d * DAY + (s.hm || 600) * 60000;
     return {
       id: s.id, sample: true, cat: s.cat, sub: s.sub, title: s.title, summary: s.summary, ocr: s.ocr, app: s.app, screen: s.screen,
-      colors: s.colors, kw: s.kw || [], tags: s.tags || (s.kw || []).slice(0, 2).map(k => '#' + k), conf: s.conf, reviewed: !['new202611_13', 'upload18', 'new202611_17', 'new202611_14'].includes(s.id),
-      deadline: s.dl ? { date: ymd(TODAY() + s.dl.in * DAY), time: s.dl.time, label: s.dl.label, kind: s.dl.kind } : null,
-      capturedAt: cap, opens: s.opens, lastOpened: s.opens ? now - s.last * DAY : cap, status: 'active',
+      colors: s.colors, kw: s.kw || [], tags: s.tags || (s.kw || []).slice(0, 2).map(k => '#' + k), conf: s.conf, reviewed: s.conf >= 0.8,
+      deadline: s.dl ? { date: s.dl.date || ymd(TODAY() + s.dl.in * DAY), time: s.dl.time, label: s.dl.label, kind: s.dl.kind } : null,
+      capturedAt: cap, opens: s.opens, lastOpened: s.opens ? Math.max(cap, now - s.last * DAY) : cap, status: 'active',
       shared: (s.shared || []).map(x => ({ app: x.app, to: x.to, at: now - x.d * DAY })), memo: s.memo || '', boxes: s.boxes || [],
       size: 2400000 + (i * 7919) % 1800000
     };
-  });
+  }).map(it => { if (it.shared.length) it.lastOpened = Math.min(it.lastOpened, ...it.shared.map(x => x.at - 60000)); return it; });
 }
 function freshState(withSamples) {
-  return { v: 1, name: '예린', onboarded: false, cats: DEFAULT_CATS.slice(), rules: [], items: withSamples ? sampleItems() : [], recent: ['피자 · 지난주', '베이지 체어', '테니스 라켓'], queue: null, lastBatch: [], session: { cleared: {} } };
+  return { v: 2, name: '예린', onboarded: false, cats: DEFAULT_CATS.slice(), rules: [], items: withSamples ? sampleItems() : [], recent: ['피자 · 지난주', '베이지 체어', '테니스 라켓'], queue: null, lastBatch: [], session: { cleared: {} } };
 }
 function save() { try { const { queue, ...rest } = S; localStorage.setItem('cue_state', JSON.stringify(rest)); } catch (e) { console.warn(e); } }
 function load() {
   try { S = JSON.parse(localStorage.getItem('cue_state')); } catch (e) { S = null; }
-  if (!S || S.v !== 1) S = freshState(true);
+  if (!S || S.v !== 2) S = freshState(true);
   S.queue = null; S.session = S.session || { cleared: {} };
   S.items.forEach(it => { if (it.pending) { it.pending = false; it.error = it.error || '분석이 중단됐어요'; } });
 }
 async function hydrateImages() {
   for (const it of S.items) {
-    if (it.sample) imgURL[it.id] = `assets/samples/${it.id}.jpg`;
+    if (it.sample) imgURL[it.id] = `assets/library/${it.id}.jpg`;
     else if (!imgURL[it.id]) { const d = await IDB.get(it.id).catch(() => null); if (d) imgURL[it.id] = d; }
   }
 }
@@ -151,9 +151,9 @@ SCREENS.onb1 = () => screenWrap(`${statusbar()}
 <div class="scroll"><div class="body" style="gap:0;padding-top:8px">
   <p class="t-cap" style="font-size:12px">1 / 2</p>
   <div style="position:relative;height:200px;margin-top:20px">
-    <div style="position:absolute;left:0;top:44px;transform:rotate(-0deg)">${shot(byId('upload10'), 78, 128, 10, 'style="box-shadow:0 4px 14px rgba(0,0,0,.12)"')}</div>
-    <div style="position:absolute;left:76px;top:18px">${shot(byId('new202611_06'), 102, 150, 10, 'style="box-shadow:0 4px 14px rgba(0,0,0,.12)"')}</div>
-    <div style="position:absolute;left:152px;top:42px">${shot(byId('new202611_10'), 98, 130, 10, 'style="box-shadow:0 4px 16px rgba(0,0,0,.16)"')}</div>
+    <div style="position:absolute;left:0;top:44px;transform:rotate(-0deg)">${shot(byId('IMG_6928'), 78, 128, 10, 'style="box-shadow:0 4px 14px rgba(0,0,0,.12)"')}</div>
+    <div style="position:absolute;left:76px;top:18px">${shot(byId('IMG_7171'), 102, 150, 10, 'style="box-shadow:0 4px 14px rgba(0,0,0,.12)"')}</div>
+    <div style="position:absolute;left:152px;top:42px">${shot(byId('IMG_7177'), 98, 130, 10, 'style="box-shadow:0 4px 16px rgba(0,0,0,.16)"')}</div>
   </div>
   <h1 class="t-h0" style="margin-top:18px;line-height:1.45">스크린샷 알아서<br>제자리를 찾아요</h1>
   <p class="t-body" style="font-size:13px;margin-top:14px;line-height:1.6">CUE!는 사진 보관함의 스크린샷을 읽어 관심사별로 정리해요. 원본은 사진 앱에 그대로 두고, 보관함에서 '비우기'를 할 때만 지워요.</p>
@@ -721,8 +721,8 @@ SCREENS.settings = () => {
     </div>
     <div class="col gap10"><p class="t-sec">새 캡처 가져오기</p><button class="btn sub" data-a="upload">사진 고르기 (여러 장)</button></div>
     <div class="col gap4"><p class="t-sec" style="margin-bottom:6px">시연 바로가기</p>${scen.map(([l, a]) => `<button class="between" style="padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;text-align:left" data-a="scen" data-k="${a}"><span>${l}</span><span class="ink3">${ic('right', 16, 2)}</span></button>`).join('')}</div>
-    <div class="col gap8"><p class="t-sec">데이터</p><p class="t-cap" style="font-size:12px">캡처 ${live().length}장 (샘플 ${live().filter(i => i.sample).length} · 내가 올린 것 ${live().filter(i => !i.sample).length})</p>
-      <button class="btn sub" data-a="resetSamples">샘플 48장으로 초기화</button><button class="btn sub" data-a="resetEmpty">빈 상태로 초기화 (참여자 사진만)</button></div>
+    <div class="col gap8"><p class="t-sec">데이터</p><p class="t-cap" style="font-size:12px">캡처 ${live().length}장 (기본 ${live().filter(i => i.sample).length} · 내가 올린 것 ${live().filter(i => !i.sample).length})</p>
+      <button class="btn sub" data-a="resetSamples">기본 캡처 50장으로 초기화</button><button class="btn sub" data-a="resetEmpty">빈 상태로 초기화 (참여자 사진만)</button></div>
     <p class="t-cap" style="font-size:11px;line-height:1.6">테스트가 끝나면 이 기기에서 '빈 상태로 초기화'를 눌러 참여자 사진과 키를 지워 주세요.</p>
     <button class="btn sub" data-a="wipeAll" style="color:var(--accent)">키까지 모두 지우기</button>
   </div></div>`);
@@ -996,7 +996,7 @@ function act(a, d, el) {
       if (k === 'demoAndroid' || k === 'demoIos') return pickFiles(false, async fs => { const name = k === 'demoAndroid' ? 'android' : 'iosShare'; const ids = await (async () => { const pr = ingest(fs, { single: true }); await new Promise(r => setTimeout(r, 300)); const last = S.items[S.items.length - 1]; go(name, { id: last.id }); return pr; })(); });
       return;
     }
-    case 'resetSamples': if (!confirm('샘플 48장으로 되돌릴까요? 올린 사진은 지워져요.')) return; IDB.clear(); S = freshState(true); S.onboarded = true; save(); hydrateImages().then(() => tabTo('home')); return;
+    case 'resetSamples': if (!confirm('기본 캡처 50장으로 되돌리고 온보딩부터 시작할까요? 올린 사진은 지워져요.')) return; IDB.clear(); S = freshState(true); save(); hydrateImages().then(() => { stack = [{ name: 'onb1', p: {} }]; render(true); }); return;
     case 'resetEmpty': if (!confirm('모든 캡처를 지우고 빈 상태로 시작할까요?')) return; IDB.clear(); S = freshState(false); save(); stack = [{ name: 'onb1', p: {} }]; return render(true);
     case 'wipeAll': if (!confirm('API 키와 모든 데이터를 지울까요?')) return; IDB.clear(); localStorage.clear(); location.reload(); return;
   }
