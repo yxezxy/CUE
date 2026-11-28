@@ -203,14 +203,14 @@ const BUBBLE_TINT = { closet: ['#ffe1d6', '#f7b9a3'], vanity: ['#ffe0ea', '#f5a9
 
 let bubbleState = {}; // sub → {x,y,vx,vy}
 let bubbleRAF = null;
-function bubbleData() {
+function bubbleData(fh = 440) {
   const L = live(); const m = {};
   L.forEach(i => { if (!i.sub) return; const k = i.sub; (m[k] = m[k] || { sub: k, cat: i.cat, n: 0, wk: 0 }); m[k].n++; if (i.capturedAt >= TODAY() - 6 * DAY) m[k].wk++; });
   const arr = Object.values(m).sort((a, b) => b.n - a.n).slice(0, 11);
   const max = arr[0] ? arr[0].n : 1;
   arr.forEach(b => { b.r = 16 + 54 * Math.pow(b.n / max, .8); b.z = zoneOf(b.cat).id; });
   // 화면 넓이의 약 48%만 차지하게 크기 맞추기
-  const fw = Math.min(window.innerWidth, 393), area = fw * 440 * 0.48, cur = arr.reduce((t, b) => t + Math.PI * b.r * b.r, 0);
+  const fw = Math.min(window.innerWidth, 393), area = fw * fh * 0.46, cur = arr.reduce((t, b) => t + Math.PI * b.r * b.r, 0);
   const k = Math.min(1.25, Math.sqrt(area / (cur || 1)));
   arr.forEach(b => b.r = Math.round(b.r * k));
   return arr;
@@ -229,9 +229,8 @@ function startBubbles() {
   const field = document.getElementById('bubbleField'); if (!field) return;
   const W = field.clientWidth, H = field.clientHeight;
   const els = [...field.querySelectorAll('.bub')];
-  const data = bubbleData();
   const bs = els.map((el, k) => {
-    const b = data[k]; let st = bubbleState[b.sub];
+    const b = { sub: el.dataset.sub, r: el.offsetWidth / 2 }; let st = bubbleState[b.sub];
     if (!st) { const a = k * 2.4, rad = k ? 40 + k * 16 : 0; st = { x: W / 2 + Math.cos(a) * rad, y: H / 2 + Math.sin(a) * rad * .8, vx: (Math.random() - .5) * 10, vy: (Math.random() - .5) * 10 }; bubbleState[b.sub] = st; }
     return { el, r: b.r, st, ph: Math.random() * 6.28 };
   });
@@ -284,27 +283,33 @@ SCREENS.home = () => {
   const L = live();
   const mon = TODAY() - ((new Date().getDay() + 6) % 7) * DAY;
   const week = L.filter(i => i.capturedAt >= mon).sort((a, b) => b.capturedAt - a.capturedAt);
+  const recent = L.slice().sort((a, b) => b.capturedAt - a.capturedAt);
+  const heroItems = (week.length >= 6 ? week : recent).slice(0, 9);
   const up = L.filter(i => i.deadline && dday(i) >= 0 && dday(i) <= 7 && i.status !== 'done' && !S.session.cleared['n' + i.id]).sort((a, b) => dday(a) - dday(b))[0];
+  // 많이 저장한 것 = 최근 2주 가장 많이 모인 컬렉션
+  const two = L.filter(i => i.capturedAt >= TODAY() - 14 * DAY);
+  const subCount = {}; two.forEach(i => subCount[i.sub] = (subCount[i.sub] || 0) + 1);
+  const topSub = Object.entries(subCount).sort((a, b) => b[1] - a[1])[0];
+  const topItems = topSub ? L.filter(i => i.sub === topSub[0]).sort((a, b) => b.capturedAt - a.capturedAt) : [];
   const pal = palette(L.filter(i => i.capturedAt >= TODAY() - 30 * DAY));
   const grad = (arr) => `linear-gradient(90deg,${arr.map(b => b.c).join(',')})`;
-  const bubbles = bubbleData();
+  const food = recent.filter(i => i.cat === '음식·카페');
+  const space = recent.filter(i => i.cat === '공간·인테리어' || i.cat === '취미·추천');
   const sec = (t, more, inner) => `<div class="col gap12"><div class="between"><p class="t-sec" style="font-size:16px">${t}</p>${more}</div>${inner}</div>`;
-  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:20px">${hdr}
+  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:22px">${hdr}
     ${up ? `<div class="row gap12" style="background:var(--surface);border-radius:18px;padding:10px 12px;margin-top:-6px">
       <button data-a="coupon" data-id="${up.id}">${shot(up, 40, 52, 8)}</button>
       <button class="col f1" style="text-align:left;gap:2px" data-a="coupon" data-id="${up.id}"><span class="pill ${dday(up) <= 1 ? 'solid' : 'soft'}" style="align-self:flex-start;font-size:10.5px;padding:1px 7px">${ddLabel(dday(up))}</span><span class="t-b">${esc(up.deadline.label || up.title)}</span><span class="t-cap" style="font-size:11.5px">${mdw(parseYmd(up.deadline.date))}${up.deadline.time ? ' ' + ampm(up.deadline.time) : ''}</span></button>
       <button class="ink2" data-a="hideNoti" data-id="${up.id}">${ic('x', 18, 2.2)}</button></div>` : ''}
-    <div class="col gap2"><p class="t-h1">${esc(S.name)}님의 관심사</p><p class="t-cap">많이 모은 주제일수록 커요 · 이번 주 +${week.length}</p></div>
-    <div id="bubbleField" style="position:relative;height:440px;margin:-4px -20px 0;overflow:hidden;background:radial-gradient(120% 80% at 50% 45%,#fff7f3 0%,#ffffff 70%)">
-      ${bubbles.map(bubbleHTML).join('')}
-      ${!bubbles.length ? '<p class="t-cap" style="position:absolute;inset:0;display:grid;place-items:center">캡처를 올리면 관심사가 생겨요</p>' : ''}
-    </div>
-    <button class="row gap10" style="background:var(--accent-soft);border-radius:14px;padding:12px 14px;text-align:left" data-a="go" data-k="today"><span class="acc">${ic('sun', 18, 2)}</span><span class="f1" style="font-size:13.5px;font-weight:700">오늘의 한 장</span><span class="t-cap2" style="font-size:12px">잊고 있던 캡처 3장 ›</span></button>
-    ${week.length ? sec(`이번 주 저장 ${week.length}장`, `<span class="t-cap">${md(mon)} – ${new Date().getDate()}일</span>`, hrow(week.slice(0, 10))) : ''}
-    ${sec('나의 컬러 팔레트', `<button class="t-more" data-a="go" data-k="report">리포트 ›</button>`, pal.length ? `<div class="col gap8"><div style="height:44px;border-radius:12px;background:${grad(pal.slice(0, 4))}"></div><div style="height:44px;border-radius:12px;background:${grad(pal.slice(3, 7).length > 1 ? pal.slice(3, 7) : pal)}"></div></div>` : '<p class="t-cap">캡처가 쌓이면 보여드려요</p>')}
+    <div style="position:relative">${collage(heroItems, 330)}<span style="position:absolute;left:0;bottom:12px;z-index:9;background:rgba(18,18,20,.78);color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px">이번 주 저장 ${week.length}장</span></div>
+    ${topItems.length ? sec('최근 많이 저장된 항목', `<button class="t-more" data-a="zoneSub" data-k="${esc(topItems[0].cat)}" data-s="${esc(topSub[0])}">더보기 ›</button>`, hrow(topItems.slice(0, 8))) : ''}
+    ${sec('나의 컬러 팔레트', `<button class="t-more" data-a="go" data-k="report">더보기 ›</button>`, pal.length ? `<div class="col gap8"><div style="height:44px;border-radius:12px;background:${grad(pal.slice(0, 4))}"></div><div style="height:44px;border-radius:12px;background:${grad(pal.slice(3, 7).length > 1 ? pal.slice(3, 7) : pal)}"></div></div>` : '<p class="t-cap">캡처가 쌓이면 보여드려요</p>')}
+    ${food.length ? sec('최근 먹고 싶은 것', `<button class="t-more" data-a="zone" data-k="fridge">더보기 ›</button>`, hrow(food.slice(0, 8))) : ''}
+    ${space.length ? sec('추구하는 공간', `<button class="t-more" data-a="zone" data-k="cabinet">더보기 ›</button>`, hrow(space.slice(0, 8))) : ''}
   </div></div>${tabbar('home')}`);
 };
-AFTER.home = () => startBubbles();
+
+
 
 /* CUE Map · 지도 */
 const ZONES = [
@@ -333,7 +338,7 @@ function furn(id, w) {
 }
 
 const MAP_SC = 0.62;
-SCREENS.map = (p) => {
+function renderMap(p) {
   const W = 760, H = 1060, SC = MAP_SC;
   const pin = (z) => { const n = zoneItems(z).length; const its = zoneItems(z); const wk = its.filter(i => i.capturedAt >= TODAY() - 6 * DAY).length;
     return `<button class="mappin" data-a="zone" data-k="${z.id}" style="position:absolute;left:${z.x * SC}px;top:${z.y * SC}px;transform:translate(-50%,-50%)">
@@ -358,22 +363,43 @@ SCREENS.map = (p) => {
   return screenWrap(`<div id="mapView" style="position:absolute;inset:0;overflow:hidden;background:#e4ebf1;touch-action:none">
     <div id="mapCanvas" style="position:absolute;left:0;top:0;width:${W * SC}px;height:${H * SC}px;will-change:transform">${streets}${ZONES.map(pin).join('')}</div>
   </div>
-  <div style="position:absolute;left:0;right:0;top:0;height:150px;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.96) 45%,rgba(255,255,255,0))"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:200px;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.97) 55%,rgba(255,255,255,0))"></div>
   <div style="position:relative;z-index:2;pointer-events:none">${statusbar()}</div>
   <div style="position:relative;z-index:2;padding:6px 16px 0">
     <button class="row gap8" data-a="go" data-k="search" style="width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
+    <div style="margin-top:10px">${exploreSeg('map')}</div>
     <div class="chips scrollx" style="margin:10px -16px 0;padding:0 16px">${ZONES.map(z => `<button class="chip" style="background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.1);font-weight:700;color:var(--ink)" data-a="mapFocus" data-k="${z.id}">${z.name} <span class="ink3" style="font-weight:500">${zoneItems(z).length}</span></button>`).join('')}</div>
   </div>
   <div style="flex:1"></div>
   <p style="position:relative;z-index:2;align-self:center;margin-bottom:10px;background:rgba(18,18,20,.75);color:#fff;font-size:11.5px;padding:5px 12px;border-radius:99px;pointer-events:none">끌어서 둘러보기</p>
   <div style="position:relative;z-index:2">${tabbar('map')}</div>`);
 };
+
+SCREENS.map = (p) => {
+  if (p.view === 'map') return renderMap(p);
+  const dev = document.getElementById('device');
+  const fh = Math.max(360, (dev ? dev.clientHeight : 852) - 50 - 120 - 84 - 10);
+  const bubbles = bubbleData(fh);
+  return screenWrap(`${statusbar()}
+  <div style="padding:6px 16px 0" class="col gap10">
+    <button class="row gap8" data-a="go" data-k="search" style="width:100%;height:48px;border-radius:14px;background:var(--surface);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
+    ${exploreSeg('bubble')}
+  </div>
+  <div id="bubbleField" style="position:relative;flex:1;overflow:hidden;background:radial-gradient(110% 70% at 50% 45%,#fff3ee 0%,#ffffff 72%)">
+    ${bubbles.map(bubbleHTML).join('')}
+    ${!bubbles.length ? '<p class="t-cap" style="position:absolute;inset:0;display:grid;place-items:center">캡처를 올리면 관심사가 생겨요</p>' : ''}
+  </div>
+  ${tabbar('map')}`);
+};
+const exploreSeg = (on) => `<div class="seg" style="padding:3px"><button class="${on === 'bubble' ? 'on' : ''}" style="height:32px" data-a="exView" data-k="bubble">관심사</button><button class="${on === 'map' ? 'on' : ''}" style="height:32px" data-a="exView" data-k="map">지도</button></div>`;
+AFTER.map = (p) => { if (p.view === 'map') afterMap(p); else startBubbles(); };
+
 let mapPos = null;
-AFTER.map = (p) => {
+function afterMap(p) {
   const view = document.getElementById('mapView'), cv = document.getElementById('mapCanvas'); if (!view) return;
   const vw = view.clientWidth, vh = view.clientHeight, W = 760 * MAP_SC, H = 1060 * MAP_SC;
-  const clamp = (x, y) => [Math.min(40, Math.max(vw - W - 40, x)), Math.min(140, Math.max(vh - H - 100, y))];
-  if (!mapPos) mapPos = clamp((vw - W) / 2, 112);
+  const clamp = (x, y) => [Math.min(40, Math.max(vw - W - 40, x)), Math.min(180, Math.max(vh - H - 100, y))];
+  if (!mapPos) mapPos = clamp((vw - W) / 2, 150);
   if (p.focus) { const z = ZONES.find(o => o.id === p.focus); if (z) mapPos = clamp(vw / 2 - z.x * MAP_SC, vh / 2 - z.y * MAP_SC); p.focus = null; cv.style.transition = 'transform .35s'; }
   const apply = () => { cv.style.transform = `translate(${mapPos[0]}px,${mapPos[1]}px)`; };
   apply();
@@ -1076,6 +1102,7 @@ function act(a, d, el) {
     case 'zoneSub': return go('zone', { z: zoneOf(d.k).id, sub: d.s });
     case 'zoneSubSel': p.sub = d.k; return render();
     case 'mapFocus': p.focus = d.k; return render();
+    case 'exView': p.view = d.k; cancelAnimationFrame(bubbleRAF); return render(true);
     case 'hideNoti': S.session.cleared['n' + d.id] = 1; return render();
     case 'intSub': p.sub = d.k; return render();
     case 'collection': return go('collection', { cat: d.c, sub: d.k });
