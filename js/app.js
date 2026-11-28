@@ -270,7 +270,7 @@ SCREENS.home = () => {
     const doneItems = batch.filter(i => !i.pending);
     const pend = batch.length - doneItems.length;
     const remain = Math.max(1, Math.round((q.total - q.done) * 3));
-    const cells = doneItems.slice(0, 9).map(i => `<div class="cell" data-a="detail" data-id="${i.id}"><div class="shot"><img src="${src(i)}"></div><p class="t-cap2" style="font-size:12px">${esc(zoneOf(i.cat).name)} · ${esc(i.sub)}</p></div>`).join('')
+    const cells = doneItems.slice(0, 9).map(i => `<div class="cell" data-a="detail" data-id="${i.id}"><div class="shot"><img src="${src(i)}"></div><p class="t-cap2" style="font-size:12px">${esc(i.sub)}</p></div>`).join('')
       + Array.from({ length: Math.min(pend, Math.max(0, 9 - doneItems.length)) }).map(() => `<div class="cell"><div class="shot ph"></div></div>`).join('');
     return screenWrap(`${statusbar()}<div class="scroll"><div class="body">${hdr}
       <div class="card soft" style="padding:16px 16px 14px"><p class="t-sec" style="font-size:14.5px">새 캡처 ${q.total}장 정리 중</p>
@@ -285,31 +285,66 @@ SCREENS.home = () => {
   const week = L.filter(i => i.capturedAt >= mon).sort((a, b) => b.capturedAt - a.capturedAt);
   const recent = L.slice().sort((a, b) => b.capturedAt - a.capturedAt);
   const heroItems = (week.length >= 6 ? week : recent).slice(0, 9);
-  const up = L.filter(i => i.deadline && dday(i) >= 0 && dday(i) <= 7 && i.status !== 'done' && !S.session.cleared['n' + i.id]).sort((a, b) => dday(a) - dday(b))[0];
-  // 많이 저장한 것 = 최근 2주 가장 많이 모인 컬렉션
-  const two = L.filter(i => i.capturedAt >= TODAY() - 14 * DAY);
-  const subCount = {}; two.forEach(i => subCount[i.sub] = (subCount[i.sub] || 0) + 1);
-  const topSub = Object.entries(subCount).sort((a, b) => b[1] - a[1])[0];
-  const topItems = topSub ? L.filter(i => i.sub === topSub[0]).sort((a, b) => b.capturedAt - a.capturedAt) : [];
-  const pal = palette(L.filter(i => i.capturedAt >= TODAY() - 30 * DAY));
-  const grad = (arr) => `linear-gradient(90deg,${arr.map(b => b.c).join(',')})`;
-  const food = recent.filter(i => i.cat === '음식·카페');
-  const space = recent.filter(i => i.cat === '공간·인테리어' || i.cat === '취미·추천');
-  const sec = (t, more, inner) => `<div class="col gap12"><div class="between"><p class="t-sec" style="font-size:16px">${t}</p>${more}</div>${inner}</div>`;
-  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:22px">${hdr}
-    ${up ? `<div class="row gap12" style="background:var(--surface);border-radius:18px;padding:10px 12px;margin-top:-6px">
-      <button data-a="coupon" data-id="${up.id}">${shot(up, 40, 52, 8)}</button>
-      <button class="col f1" style="text-align:left;gap:2px" data-a="coupon" data-id="${up.id}"><span class="pill ${dday(up) <= 1 ? 'solid' : 'soft'}" style="align-self:flex-start;font-size:10.5px;padding:1px 7px">${ddLabel(dday(up))}</span><span class="t-b">${esc(up.deadline.label || up.title)}</span><span class="t-cap" style="font-size:11.5px">${mdw(parseYmd(up.deadline.date))}${up.deadline.time ? ' ' + ampm(up.deadline.time) : ''}</span></button>
-      <button class="ink2" data-a="hideNoti" data-id="${up.id}">${ic('x', 18, 2.2)}</button></div>` : ''}
-    <div style="position:relative">${collage(heroItems, 330)}<span style="position:absolute;left:0;bottom:12px;z-index:9;background:rgba(18,18,20,.78);color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px">이번 주 저장 ${week.length}장</span></div>
-    ${topItems.length ? sec('최근 많이 저장된 항목', `<button class="t-more" data-a="zoneSub" data-k="${esc(topItems[0].cat)}" data-s="${esc(topSub[0])}">더보기 ›</button>`, hrow(topItems.slice(0, 8))) : ''}
-    ${sec('나의 컬러 팔레트', `<button class="t-more" data-a="go" data-k="report">더보기 ›</button>`, pal.length ? `<div class="col gap8"><div style="height:44px;border-radius:12px;background:${grad(pal.slice(0, 4))}"></div><div style="height:44px;border-radius:12px;background:${grad(pal.slice(3, 7).length > 1 ? pal.slice(3, 7) : pal)}"></div></div>` : '<p class="t-cap">캡처가 쌓이면 보여드려요</p>')}
-    ${food.length ? sec('최근 먹고 싶은 것', `<button class="t-more" data-a="zone" data-k="fridge">더보기 ›</button>`, hrow(food.slice(0, 8))) : ''}
-    ${space.length ? sec('추구하는 공간', `<button class="t-more" data-a="zone" data-k="cabinet">더보기 ›</button>`, hrow(space.slice(0, 8))) : ''}
+
+  // 나의 취향 바이브
+  const month = L.filter(i => i.capturedAt >= TODAY() - 30 * DAY);
+  const pal = palette(month.length ? month : L, 6);
+  const kws = topKw(month.length ? month : L, 3).map(x => x[0]);
+
+  // 내가 가장 좋아하는 것: 가장 많이 저장한 관심사 top3
+  const bySub = {}; L.forEach(i => { if (i.sub) (bySub[i.sub] = bySub[i.sub] || []).push(i); });
+  const top3 = Object.entries(bySub).sort((a, b) => b[1].length - a[1].length || b[1].reduce((t, i) => t + (i.opens || 0), 0) - a[1].reduce((t, i) => t + (i.opens || 0), 0)).slice(0, 3);
+
+  // 새롭게 좋아하게 된 것: 최근 2주 저장 빈도가 이전 2주보다 늘어난 관심사
+  const now2 = TODAY() - 13 * DAY, prev2 = TODAY() - 27 * DAY;
+  const rising = Object.entries(bySub).map(([sub, its]) => {
+    const a = its.filter(i => i.capturedAt >= now2).length, b = its.filter(i => i.capturedAt >= prev2 && i.capturedAt < now2).length;
+    return { sub, its, a, b, d: a - b };
+  }).filter(x => x.a >= 2 && x.d > 0 && !top3.some(t => t[0] === x.sub)).sort((x, y) => y.d - x.d || y.a - x.a).slice(0, 2);
+
+  // 오늘의 한 장: 작년에 잊고 있었던 (없으면 가장 오래 안 본 캡처)
+  const pick = todayPicks()[0];
+  const ago = pick ? Math.round((TODAY() - startOfDay(pick.capturedAt)) / DAY) : 0;
+  const agoTxt = ago >= 330 ? '작년 이맘때 저장' : ago >= 28 ? `${Math.round(ago / 30)}달 전 저장` : `${ago}일 전 저장`;
+
+  const sec = (t, sub, more, inner) => `<div class="col gap12"><div class="between"><div class="col gap2"><p class="t-sec" style="font-size:17px">${t}</p>${sub ? `<p class="t-cap" style="font-size:12px">${sub}</p>` : ''}</div>${more}</div>${inner}</div>`;
+  const thumbs = (its, n = 3) => `<div class="row" style="gap:0">${its.slice(0, n).map((i, k) => `<div style="margin-left:${k ? -12 : 0}px;transform:rotate(${[-5, 2, 7][k]}deg)">${shot(i, 38, 52, 6, 'style="border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.12)"')}</div>`).join('')}</div>`;
+
+  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:26px">${hdr}
+    <div style="position:relative;margin-top:-6px">${collage(heroItems, 330)}<span style="position:absolute;left:0;bottom:12px;z-index:9;background:rgba(18,18,20,.78);color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px">이번 주 저장 ${week.length}장</span></div>
+
+    ${sec('나의 취향 바이브', '최근 한 달 캡처에서 뽑았어요', `<button class="t-more" data-a="go" data-k="report">리포트 ›</button>`,
+      `<div class="card col gap14" style="padding:18px 16px">
+        <p style="font-size:19px;font-weight:700;line-height:1.4">${kws.length ? kws.map(esc).join(' · ') : '아직 모으는 중'}</p>
+        <div style="height:40px;border-radius:12px;background:linear-gradient(90deg,${(pal.length > 1 ? pal : [{ c: '#eee' }, { c: '#ddd' }]).map(b => b.c).join(',')})"></div>
+        <div class="row gap6">${pal.slice(0, 6).map(b => `<i class="dot" style="width:22px;height:22px;background:${b.c};box-shadow:0 0 0 1px rgba(0,0,0,.06)"></i>`).join('')}</div>
+      </div>`)}
+
+    ${top3.length ? sec('내가 가장 좋아하는 것', '가장 많이 저장한 관심사 TOP 3', '', `<div class="col gap8">${top3.map(([sub, its], k) => `<button class="row gap12" style="padding:12px 14px;border-radius:16px;background:${k === 0 ? 'var(--accent-soft)' : 'var(--surface)'};text-align:left" data-a="zoneSub" data-k="${esc(its[0].cat)}" data-s="${esc(sub)}">
+        <span style="width:20px;font-size:17px;font-weight:700" class="${k === 0 ? 'acc' : 'ink3'}">${k + 1}</span>
+        <span style="font-size:26px;line-height:1">${subEmoji(sub, its[0].cat)}</span>
+        <div class="col f1 gap2"><span class="t-b" style="font-size:15px">${esc(sub)}</span><span class="t-cap" style="font-size:12px">${its.length}장 저장</span></div>
+        ${thumbs(its.sort((a, b) => b.capturedAt - a.capturedAt))}</button>`).join('')}</div>`) : ''}
+
+    ${sec('새롭게 좋아하게 된 것', '최근 2주 저장이 늘어난 관심사', '', rising.length ? `<div class="grid2">${rising.map(x => `<button class="col gap10" style="padding:14px;border-radius:16px;background:var(--surface);text-align:left" data-a="zoneSub" data-k="${esc(x.its[0].cat)}" data-s="${esc(x.sub)}">
+        <div class="between" style="width:100%"><span style="font-size:26px;line-height:1">${subEmoji(x.sub, x.its[0].cat)}</span><span class="pill solid" style="font-size:11px">▲ ${x.d}</span></div>
+        <div class="col gap2"><span class="t-b" style="font-size:15px">${esc(x.sub)}</span><span class="t-cap" style="font-size:11.5px">2주 전 ${x.b}장 → 최근 ${x.a}장</span></div>
+        ${thumbs(x.its.sort((a, b) => b.capturedAt - a.capturedAt))}</button>`).join('')}</div>` : '<p class="t-cap">아직 크게 늘어난 관심사가 없어요</p>')}
+
+    ${pick ? sec('오늘의 한 장', ago >= 330 ? '작년에 잊고 있었던 캡처' : '오래 잊고 있었던 캡처', `<button class="t-more" data-a="go" data-k="today">더보기 ›</button>`,
+      `<div class="card line col" style="padding:12px;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,.05)">
+        <div class="row gap14" style="align-items:flex-start">
+          <button data-a="detail" data-id="${pick.id}">${shot(pick, 108, 150, 10)}</button>
+          <div class="col f1 gap6" style="padding-top:4px">
+            <span class="tag acc" style="align-self:flex-start">${agoTxt}</span>
+            <span class="t-b" style="font-size:15px">${esc(pick.title)}</span>
+            <span class="t-cap" style="font-size:12px">${md(pick.capturedAt)} 캡처 · ${pick.opens ? pick.opens + '번 봄' : '한 번도 안 봄'}</span>
+            <div class="row gap6" style="margin-top:auto;padding-top:12px"><button class="btn sub" style="height:38px;font-size:13px" data-a="homeToss" data-id="${pick.id}">버리기</button><button class="btn accent" style="height:38px;font-size:13px" data-a="homeKeep" data-id="${pick.id}">킵하기</button></div>
+          </div>
+        </div>
+      </div>`) : ''}
   </div></div>${tabbar('home')}`);
 };
-
-
 
 /* CUE Map · 지도 */
 const ZONES = [
@@ -337,53 +372,13 @@ function furn(id, w) {
   return '';
 }
 
-const MAP_SC = 0.62;
-function renderMap(p) {
-  const W = 760, H = 1060, SC = MAP_SC;
-  const pin = (z) => { const n = zoneItems(z).length; const its = zoneItems(z); const wk = its.filter(i => i.capturedAt >= TODAY() - 6 * DAY).length;
-    return `<button class="mappin" data-a="zone" data-k="${z.id}" style="position:absolute;left:${z.x * SC}px;top:${z.y * SC}px;transform:translate(-50%,-50%)">
-      <div style="position:relative;width:100px;padding:8px 7px 7px;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.28)">
-        ${furn(z.id, 86)}
-        <div class="between" style="margin-top:6px;padding:0 2px"><span style="font-size:13px;font-weight:700">${z.name}</span><span class="t-cap" style="font-size:11px">${n}장</span></div>
-        ${wk ? `<span style="position:absolute;top:-8px;right:-8px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;box-shadow:0 2px 6px rgba(255,77,18,.4)">+${wk}</span>` : ''}
-      </div><i style="display:block;width:14px;height:14px;background:#fff;transform:rotate(45deg);margin:-8px auto 0;border-radius:2px"></i></button>`; };
-  const streets = `<svg width="${W * SC}" height="${H * SC}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0">
-    <rect width="${W}" height="${H}" fill="#e4ebf1"/>
-    <g fill="#3a3a3e">
-      <rect x="40" y="60" width="250" height="330" rx="14"/><rect x="350" y="40" width="250" height="300" rx="14"/><rect x="650" y="60" width="150" height="300" rx="14"/>
-      <rect x="20" y="460" width="290" height="290" rx="14"/><rect x="370" y="400" width="300" height="270" rx="14"/>
-      <rect x="40" y="820" width="220" height="230" rx="14"/><rect x="250" y="730" width="230" height="300" rx="14"/><rect x="520" y="740" width="230" height="280" rx="14"/>
-    </g>
-    <g fill="#4a4a4f"><rect x="60" y="80" width="90" height="120" rx="8"/><rect x="380" y="250" width="100" height="70" rx="8"/><rect x="40" y="480" width="70" height="110" rx="8"/><rect x="560" y="600" width="90" height="50" rx="8"/><rect x="60" y="960" width="120" height="70" rx="8"/></g>
-    <rect x="690" y="420" width="90" height="250" rx="40" fill="#b9d8a6"/><circle cx="720" cy="470" r="14" fill="#9cc684"/><circle cx="745" cy="540" r="18" fill="#9cc684"/>
-    <g stroke="#cfe3fa" stroke-width="44" fill="none" stroke-linecap="round"><path d="M-20 420 L780 380"/><path d="M320 -20 L330 1080"/><path d="M-20 790 L780 715"/><path d="M630 -20 L700 1080"/></g>
-    <g stroke="#fff" stroke-width="2" stroke-dasharray="10 12" fill="none" opacity=".9"><path d="M-20 420 L780 380"/><path d="M320 -20 L330 1080"/><path d="M-20 790 L780 715"/><path d="M630 -20 L700 1080"/></g>
-    <g font-family="Noto Sans KR" font-size="18" font-weight="700" fill="#6f8eb0"><text x="80" y="402" transform="rotate(-2.9 80 402)">취향로 1길</text><text x="60" y="774" transform="rotate(-5.4 60 774)">CUE로</text><text x="340" y="160" transform="rotate(89 340 160)">저장길</text><text x="672" y="220" transform="rotate(85 672 220)">잊지마길</text></g>
-  </svg>`;
-  return screenWrap(`<div id="mapView" style="position:absolute;inset:0;overflow:hidden;background:#e4ebf1;touch-action:none">
-    <div id="mapCanvas" style="position:absolute;left:0;top:0;width:${W * SC}px;height:${H * SC}px;will-change:transform">${streets}${ZONES.map(pin).join('')}</div>
-  </div>
-  <div style="position:absolute;left:0;right:0;top:0;height:200px;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.97) 55%,rgba(255,255,255,0))"></div>
-  <div style="position:relative;z-index:2;pointer-events:none">${statusbar()}</div>
-  <div style="position:relative;z-index:2;padding:6px 16px 0">
-    <button class="row gap8" data-a="go" data-k="search" style="width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
-    <div style="margin-top:10px">${exploreSeg('map')}</div>
-    <div class="chips scrollx" style="margin:10px -16px 0;padding:0 16px">${ZONES.map(z => `<button class="chip" style="background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.1);font-weight:700;color:var(--ink)" data-a="mapFocus" data-k="${z.id}">${z.name} <span class="ink3" style="font-weight:500">${zoneItems(z).length}</span></button>`).join('')}</div>
-  </div>
-  <div style="flex:1"></div>
-  <p style="position:relative;z-index:2;align-self:center;margin-bottom:10px;background:rgba(18,18,20,.75);color:#fff;font-size:11.5px;padding:5px 12px;border-radius:99px;pointer-events:none">끌어서 둘러보기</p>
-  <div style="position:relative;z-index:2">${tabbar('map')}</div>`);
-};
-
 SCREENS.map = (p) => {
-  if (p.view === 'map') return renderMap(p);
   const dev = document.getElementById('device');
-  const fh = Math.max(360, (dev ? dev.clientHeight : 852) - 50 - 120 - 84 - 10);
+  const fh = Math.max(360, (dev ? dev.clientHeight : 852) - 50 - 64 - 84 - 10);
   const bubbles = bubbleData(fh);
   return screenWrap(`${statusbar()}
   <div style="padding:6px 16px 0" class="col gap10">
     <button class="row gap8" data-a="go" data-k="search" style="width:100%;height:48px;border-radius:14px;background:var(--surface);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
-    ${exploreSeg('bubble')}
   </div>
   <div id="bubbleField" style="position:relative;flex:1;overflow:hidden;background:radial-gradient(110% 70% at 50% 45%,#fff3ee 0%,#ffffff 72%)">
     ${bubbles.map(bubbleHTML).join('')}
@@ -391,25 +386,7 @@ SCREENS.map = (p) => {
   </div>
   ${tabbar('map')}`);
 };
-const exploreSeg = (on) => `<div class="seg" style="padding:3px"><button class="${on === 'bubble' ? 'on' : ''}" style="height:32px" data-a="exView" data-k="bubble">관심사</button><button class="${on === 'map' ? 'on' : ''}" style="height:32px" data-a="exView" data-k="map">지도</button></div>`;
-AFTER.map = (p) => { if (p.view === 'map') afterMap(p); else startBubbles(); };
-
-let mapPos = null;
-function afterMap(p) {
-  const view = document.getElementById('mapView'), cv = document.getElementById('mapCanvas'); if (!view) return;
-  const vw = view.clientWidth, vh = view.clientHeight, W = 760 * MAP_SC, H = 1060 * MAP_SC;
-  const clamp = (x, y) => [Math.min(40, Math.max(vw - W - 40, x)), Math.min(180, Math.max(vh - H - 100, y))];
-  if (!mapPos) mapPos = clamp((vw - W) / 2, 150);
-  if (p.focus) { const z = ZONES.find(o => o.id === p.focus); if (z) mapPos = clamp(vw / 2 - z.x * MAP_SC, vh / 2 - z.y * MAP_SC); p.focus = null; cv.style.transition = 'transform .35s'; }
-  const apply = () => { cv.style.transform = `translate(${mapPos[0]}px,${mapPos[1]}px)`; };
-  apply();
-  let st = null, moved = 0;
-  view.addEventListener('pointerdown', e => { st = [e.clientX, e.clientY, ...mapPos]; moved = 0; cv.style.transition = 'none'; });
-  view.addEventListener('pointermove', e => { if (!st) return; const dx = e.clientX - st[0], dy = e.clientY - st[1]; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); mapPos = clamp(st[2] + dx, st[3] + dy); apply(); });
-  const end = () => { st = null; };
-  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end); view.addEventListener('pointerleave', end);
-  view.addEventListener('click', e => { if (moved > 8) { e.stopPropagation(); e.preventDefault(); } }, true);
-};
+AFTER.map = () => startBubbles();
 
 /* 가구 안 · 무드보드 + 목록 */
 const HERO_SLOTS = {
@@ -564,7 +541,7 @@ function todayPicks() {
     ids = live().filter(i => i.status === 'active').sort((a, b) => (a.lastOpened || a.capturedAt) - (b.lastOpened || b.capturedAt)).slice(0, 3).map(i => i.id);
     localStorage.setItem(k, JSON.stringify(ids));
   }
-  return ids.map(byId).filter(Boolean);
+  return ids.map(byId).filter(i => i && i.status === 'active');
 }
 SCREENS.today = (p) => {
   const picks = todayPicks();
@@ -1101,8 +1078,7 @@ function act(a, d, el) {
     case 'zone': return go('zone', { z: d.k });
     case 'zoneSub': return go('zone', { z: zoneOf(d.k).id, sub: d.s });
     case 'zoneSubSel': p.sub = d.k; return render();
-    case 'mapFocus': p.focus = d.k; return render();
-    case 'exView': p.view = d.k; cancelAnimationFrame(bubbleRAF); return render(true);
+    case 'homeKeep': case 'homeToss': { const it2 = byId(d.id); if (a === 'homeKeep') { it2.status = 'kept'; toast('간직함'); } else { it2.status = 'deleted'; it2.deletedAt = Date.now(); toast('정리함', { a: 'undoDel', label: '되돌리기', id: it2.id }); } const k = 'cue_today_' + ymd(Date.now()); try { const ids = JSON.parse(localStorage.getItem(k) || '[]').filter(x => x !== d.id); localStorage.setItem(k, JSON.stringify(ids)); } catch (e) { } save(); return render(); }
     case 'hideNoti': S.session.cleared['n' + d.id] = 1; return render();
     case 'intSub': p.sub = d.k; return render();
     case 'collection': return go('collection', { cat: d.c, sub: d.k });
