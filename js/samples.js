@@ -3,7 +3,7 @@
 window.CUE_SAMPLES = [
 {
 "id": "IMG_0386",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "립·메이크업",
 "title": "립 제품 모음",
 "summary": "인스타그램 스토리 · 손에 든 립 제품들",
@@ -27,7 +27,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_0387",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "립·메이크업",
 "title": "릴리바이레드 틴트",
 "summary": "인스타그램 스토리 · lilybyred 하트 틴트",
@@ -51,7 +51,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6210",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "네일",
 "title": "호피 포인트 네일",
 "summary": "ev.alet 스토리 · @nanamingo_nail",
@@ -92,7 +92,8 @@ window.CUE_SAMPLES = [
 "hm": 1405,
 "conf": 0.84,
 "opens": 0,
-"last": 49
+"last": 49,
+"st": "done"
 },
 {
 "id": "IMG_6518",
@@ -149,7 +150,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6692",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "피부·시술",
 "title": "청담 쁘띠 병원 추천",
 "summary": "riri.531.21 스토리 · 강남구 쁘띠병원 추천",
@@ -258,7 +259,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6796",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "액세서리",
 "title": "티파니 하트 키링",
 "summary": "tiffany.kr · 리턴 투 티파니 키 링",
@@ -282,7 +283,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6863",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "추천템",
 "title": "X 추천 아이템",
 "summary": "X · 검정색 사서 써봤는데 진짜 좋아",
@@ -303,7 +304,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6890",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "스킨케어",
 "title": "프롬랩스 스킨케어",
 "summary": "yxuuzx 스토리 · @fromlabs_global",
@@ -327,7 +328,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6892",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "네일",
 "title": "누드 핑크 네일",
 "summary": "1st__nail 스토리 · 시럽 핑크",
@@ -347,11 +348,12 @@ window.CUE_SAMPLES = [
 "hm": 190,
 "conf": 0.9,
 "opens": 5,
-"last": 17
+"last": 17,
+"st": "kept"
 },
 {
 "id": "IMG_6904",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "헤어",
 "title": "미용실 헤어",
 "summary": "yxuuzx 스토리 · 머리하러 왔어요",
@@ -374,7 +376,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_6928",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "데일리 룩",
 "title": "무스탕 코디",
 "summary": "cle_.mence 스토리 · @mylim_official",
@@ -399,7 +401,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7029",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "베이스 메이크업",
 "title": "비비크림 비교",
 "summary": "zjshhh_ 스토리 · 디어달리아 비비 21호",
@@ -419,11 +421,12 @@ window.CUE_SAMPLES = [
 "hm": 960,
 "conf": 0.91,
 "opens": 4,
-"last": 15
+"last": 15,
+"st": "kept"
 },
 {
 "id": "IMG_7030",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "베이스 메이크업",
 "title": "하이라이터 3종",
 "summary": "zjshhh_ 스토리 · 은은한 하이라이터 추천",
@@ -447,7 +450,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7047",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "네일",
 "title": "핑크 크롬 네일",
 "summary": "1st__nail 스토리 · 크롬 파츠",
@@ -501,7 +504,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7153",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "폰 액세서리",
 "title": "그랙 폰케이스",
 "summary": "gragg.kr 광고 · 핑크 젤리 케이스",
@@ -525,7 +528,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7161",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "액세서리",
 "title": "밤비 퍼 파우치",
 "summary": "kleesier 광고 · bambi fur pouch duo set",
@@ -549,7 +552,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7168",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "패딩·아우터",
 "title": "크림 숏패딩",
 "summary": "착장 사진 · 크림 패딩과 니트 소매",
@@ -573,7 +576,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7169",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "액세서리",
 "title": "디올 왓츠인마이백",
 "summary": "yuneeeeeey 스토리 · need more grey",
@@ -621,7 +624,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7177",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "퍼스널 컬러",
 "title": "웨이브 니트 추천",
 "summary": "relief_color 스토리 · 자라 브라운 니트",
@@ -645,7 +648,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7178",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "퍼스널 컬러",
 "title": "톤별 니트 색",
 "summary": "relief_color 스토리 · 웜톤·봄브라이트·여라·겨브",
@@ -666,11 +669,12 @@ window.CUE_SAMPLES = [
 "hm": 1296,
 "conf": 0.9,
 "opens": 5,
-"last": 0
+"last": 0,
+"st": "kept"
 },
 {
 "id": "IMG_7179",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "패딩·아우터",
 "title": "자라 케이블 패딩",
 "summary": "relief_color 스토리 · 내추럴은 사이즈업",
@@ -694,7 +698,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7180",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "패딩·아우터",
 "title": "자라 브라운 패딩",
 "summary": "relief_color 스토리 · 스트레이트 패딩 기장",
@@ -745,7 +749,8 @@ window.CUE_SAMPLES = [
 "to": "지현",
 "d": 10
 }
-]
+],
+"st": "kept"
 },
 {
 "id": "IMG_7188",
@@ -773,7 +778,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7192",
-"cat": "패션·뷰티",
+"cat": "뷰티",
 "sub": "네일",
 "title": "버건디 네일",
 "summary": "baejiane 스토리 · @nanamingo_nail",
@@ -797,7 +802,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7210",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "액세서리",
 "title": "클리시어 프릴 파우치",
 "summary": "zjshhh_ 스토리 · @kleesierbeauty",
@@ -903,11 +908,12 @@ window.CUE_SAMPLES = [
 "hm": 1093,
 "conf": 0.88,
 "opens": 1,
-"last": 1
+"last": 1,
+"st": "done"
 },
 {
 "id": "IMG_7249",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "데일리 룩",
 "title": "데님 사이즈표",
 "summary": "자체제작관 · 코튼 98% 진청 데님",
@@ -926,7 +932,8 @@ window.CUE_SAMPLES = [
 "hm": 1382,
 "conf": 0.86,
 "opens": 1,
-"last": 1
+"last": 1,
+"st": "done"
 },
 {
 "id": "IMG_7250_2",
@@ -1060,7 +1067,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7274",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "데일리 룩",
 "title": "치크라벨 니트 프리오더",
 "summary": "인스타그램 · 2차 프리오더 내일 2시",
@@ -1090,7 +1097,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7278_2",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "데일리 룩",
 "title": "퍼플 가디건",
 "summary": "자체제작관 · 특가 종료 시 7,970원 비싸져요",
@@ -1183,7 +1190,7 @@ window.CUE_SAMPLES = [
 },
 {
 "id": "IMG_7285",
-"cat": "패션·뷰티",
+"cat": "패션",
 "sub": "패딩·아우터",
 "title": "브라운 퍼 코트",
 "summary": "riri.531.21 스토리 · 엘리베이터 셀카",
@@ -1250,6 +1257,7 @@ window.CUE_SAMPLES = [
 "hm": 1369,
 "conf": 0.91,
 "opens": 2,
-"last": 0
+"last": 0,
+"st": "kept"
 }
 ];
