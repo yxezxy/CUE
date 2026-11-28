@@ -137,7 +137,7 @@ function render(reset) {
 }
 
 /* ───────── 공통 조각 ───────── */
-const TABS = [['home', 'MY', 'user'], ['search', '찾기', 'search'], ['map', 'CUE Map', 'map'], ['calendar', '캘린더', 'cal'], ['archive', '관리', 'archive']];
+const TABS = [['home', '홈', 'home'], ['map', '탐색', 'map'], ['calendar', '캘린더', 'cal'], ['archive', '관리', 'archive']];
 const tabbar = (on) => `<nav class="tabbar">${TABS.map(([k, l, i]) => `<button class="tab${k === on ? ' on' : ''}" data-a="tab" data-k="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
 const nav = (left, mid = '', right = '') => `<div class="nav"><div class="row gap6 f1">${left}${mid}</div>${right}</div>`;
 const backBtn = (a = 'back', i = 'left') => `<button class="ic" data-a="${a}">${ic(i, 22, 2)}</button>`;
@@ -194,9 +194,78 @@ function collage(items, h = 300) {
 }
 const hrow = (items, label) => `<div class="row gap8" style="overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none;align-items:flex-start">${items.map(i => `<button class="col" style="flex:none;width:96px;text-align:left;gap:6px" data-a="detail" data-id="${i.id}"><div class="shot" style="width:96px;height:128px;border-radius:10px"><img src="${src(i)}"></div><span class="ellipsis" style="font-size:12px;font-weight:500;width:96px">${esc(i.title)}</span></button>`).join('')}</div>`;
 
+/* 홈 · 관심사 버블 */
+const SUB_EMOJI = { '패딩·아우터': '🧥', '데일리 룩': '👗', '액세서리': '👜', '폰 액세서리': '📱', '추천템': '✨', '네일': '💅', '헤어': '💇‍♀️', '립·메이크업': '💄', '베이스 메이크업': '🪞', '스킨케어': '🧴', '퍼스널 컬러': '🎨', '피부·시술': '💆‍♀️', '브런치': '🥐', '디저트': '🍰', '호텔 라운지': '🥂', '맛집': '🍲', '주차': '🅿️', '글·생각': '💬', '병원': '🏥', '장바구니': '🛒', '앱': '📲', '가전': '☕', '꽃·선물': '💐', '주방·소품': '🍴', '문장·글귀': '📝', '제주': '🏝️', '공방·가게': '🏺' };
+const EMOJI_RULES = [[/옷|룩|코디|니트|패딩|아우터/, '👗'], [/신발|운동화|구두/, '👟'], [/가방|백|파우치/, '👜'], [/네일/, '💅'], [/헤어|머리/, '💇‍♀️'], [/립|메이크업|화장|뷰티/, '💄'], [/스킨|피부|향수/, '🧴'], [/카페|커피/, '☕'], [/디저트|빵|케이크|베이커리/, '🍰'], [/맛집|음식|레시피|요리|배달/, '🍲'], [/술|와인|바/, '🍷'], [/여행|숙소|호텔/, '✈️'], [/테니스/, '🎾'], [/운동|러닝|헬스|요가/, '🏃‍♀️'], [/책|독서/, '📚'], [/꽃|선물/, '💐'], [/쿠폰|할인/, '🎟️'], [/일정|예약|티켓|공연/, '📅'], [/기사|뉴스|정보/, '📰'], [/전시|미술|그림/, '🖼️'], [/음악|노래/, '🎧'], [/가구|인테리어|공간/, '🛋️'], [/반려|강아지|고양이/, '🐶'], [/돈|재테크|적금|투자/, '💰']];
+const ZONE_EMOJI = { closet: '👗', vanity: '💄', fridge: '🍰', shelf: '📚', cabinet: '🪴', suitcase: '✈️' };
+function subEmoji(sub, cat) { if (SUB_EMOJI[sub]) return SUB_EMOJI[sub]; const r = EMOJI_RULES.find(([re]) => re.test(sub || '')); return r ? r[1] : ZONE_EMOJI[zoneOf(cat).id]; }
+const BUBBLE_TINT = { closet: ['#ffe1d6', '#f7b9a3'], vanity: ['#ffe0ea', '#f5a9c0'], fridge: ['#fff1cf', '#f6cf7a'], shelf: ['#e2ecff', '#a9c3f3'], cabinet: ['#dff5e6', '#9fd8b0'], suitcase: ['#dcefff', '#9cccf2'] };
+
+let bubbleState = {}; // sub → {x,y,vx,vy}
+let bubbleRAF = null;
+function bubbleData() {
+  const L = live(); const m = {};
+  L.forEach(i => { if (!i.sub) return; const k = i.sub; (m[k] = m[k] || { sub: k, cat: i.cat, n: 0, wk: 0 }); m[k].n++; if (i.capturedAt >= TODAY() - 6 * DAY) m[k].wk++; });
+  const arr = Object.values(m).sort((a, b) => b.n - a.n).slice(0, 11);
+  const max = arr[0] ? arr[0].n : 1;
+  arr.forEach(b => { b.r = 16 + 54 * Math.pow(b.n / max, .8); b.z = zoneOf(b.cat).id; });
+  // 화면 넓이의 약 48%만 차지하게 크기 맞추기
+  const fw = Math.min(window.innerWidth, 393), area = fw * 440 * 0.48, cur = arr.reduce((t, b) => t + Math.PI * b.r * b.r, 0);
+  const k = Math.min(1.25, Math.sqrt(area / (cur || 1)));
+  arr.forEach(b => b.r = Math.round(b.r * k));
+  return arr;
+}
+function bubbleHTML(b) {
+  const [c1, c2] = BUBBLE_TINT[b.z] || BUBBLE_TINT.shelf; const d = b.r * 2; const big = b.r >= 46;
+  return `<button class="bub" data-a="zoneSub" data-k="${esc(b.cat)}" data-s="${esc(b.sub)}" data-sub="${esc(b.sub)}" style="width:${d}px;height:${d}px;margin:${-b.r}px 0 0 ${-b.r}px;background:radial-gradient(circle at 32% 26%,#fff 0%,${c1} 38%,${c2} 100%)">
+    <span class="bub-shine"></span>
+    <span style="font-size:${Math.round(b.r * (big ? .62 : .78))}px;line-height:1">${subEmoji(b.sub, b.cat)}</span>
+    ${big ? `<span class="bub-label">${esc(b.sub)}</span><span class="bub-n">${b.n}장</span>` : ''}
+    ${b.wk ? `<span class="bub-new">+${b.wk}</span>` : ''}
+  </button>`;
+}
+function startBubbles() {
+  cancelAnimationFrame(bubbleRAF);
+  const field = document.getElementById('bubbleField'); if (!field) return;
+  const W = field.clientWidth, H = field.clientHeight;
+  const els = [...field.querySelectorAll('.bub')];
+  const data = bubbleData();
+  const bs = els.map((el, k) => {
+    const b = data[k]; let st = bubbleState[b.sub];
+    if (!st) { const a = k * 2.4, rad = k ? 40 + k * 16 : 0; st = { x: W / 2 + Math.cos(a) * rad, y: H / 2 + Math.sin(a) * rad * .8, vx: (Math.random() - .5) * 10, vy: (Math.random() - .5) * 10 }; bubbleState[b.sub] = st; }
+    return { el, r: b.r, st, ph: Math.random() * 6.28 };
+  });
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = performance.now();
+  const step = (now) => {
+    if (!document.body.contains(field)) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    for (const b of bs) {
+      const s = b.st;
+      // 아주 느리게 떠다니기
+      s.vx += Math.cos(now / 3000 + b.ph) * 1.2 * dt; s.vy += Math.sin(now / 3700 + b.ph) * 1.2 * dt;
+      // 가운데로 살짝 모이기
+      s.vx += (W / 2 - s.x) * 0.02 * dt; s.vy += (H / 2 - s.y) * 0.03 * dt;
+      const sp = Math.hypot(s.vx, s.vy), mx = 9; if (sp > mx) { s.vx *= mx / sp; s.vy *= mx / sp; }
+      if (!reduce) { s.x += s.vx * dt; s.y += s.vy * dt; }
+      if (s.x < b.r * .55) { s.x = b.r * .55; s.vx = Math.abs(s.vx); } if (s.x > W - b.r * .55) { s.x = W - b.r * .55; s.vx = -Math.abs(s.vx); }
+      if (s.y < b.r) { s.y = b.r; s.vy = Math.abs(s.vy); } if (s.y > H - b.r) { s.y = H - b.r; s.vy = -Math.abs(s.vy); }
+    }
+    for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+      const a = bs[i].st, c = bs[j].st, dx = c.x - a.x, dy = c.y - a.y, dd = Math.hypot(dx, dy) || 1, min = bs[i].r + bs[j].r + 4;
+      if (dd < min) { const push = (min - dd) / 2, nx = dx / dd, ny = dy / dd; a.x -= nx * push * .5; a.y -= ny * push * .5; c.x += nx * push * .5; c.y += ny * push * .5; a.vx -= nx * 2; a.vy -= ny * 2; c.vx += nx * 2; c.vy += ny * 2; }
+    }
+    for (const b of bs) b.el.style.transform = `translate(${b.st.x}px,${b.st.y}px)`;
+    bubbleRAF = requestAnimationFrame(step);
+  };
+  // 겹친 채로 시작하지 않게 미리 몇 번 밀어내기
+  for (let n = 0; n < 120; n++) for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) { const a = bs[i].st, c = bs[j].st, dx = c.x - a.x, dy = c.y - a.y, dd = Math.hypot(dx, dy) || 1, min = bs[i].r + bs[j].r + 4; if (dd < min) { const p = (min - dd) / 2; a.x -= dx / dd * p; a.y -= dy / dd * p; c.x += dx / dd * p; c.y += dy / dd * p; } }
+  bubbleRAF = requestAnimationFrame(step);
+}
+
 SCREENS.home = () => {
   const q = S.queue;
-  const hdr = `<div class="between"><span class="t-logo" data-a="logoTap">CUE!</span><button data-a="go" data-k="settings" aria-label="설정" class="ink2">${ic('gear', 22, 1.8)}</button></div>`;
+  const hdr = `<div class="between"><span class="t-logo" data-a="logoTap">CUE!</span><button data-a="go" data-k="lock" aria-label="알림">${ic('bell', 22, 1.8)}</button></div>`;
   if (q && q.done < q.total) {
     const batch = q.ids.map(byId).filter(Boolean);
     const doneItems = batch.filter(i => !i.pending);
@@ -215,35 +284,27 @@ SCREENS.home = () => {
   const L = live();
   const mon = TODAY() - ((new Date().getDay() + 6) % 7) * DAY;
   const week = L.filter(i => i.capturedAt >= mon).sort((a, b) => b.capturedAt - a.capturedAt);
-  const recent = L.slice().sort((a, b) => b.capturedAt - a.capturedAt);
-  const heroItems = (week.length >= 6 ? week : recent).slice(0, 9);
   const up = L.filter(i => i.deadline && dday(i) >= 0 && dday(i) <= 7 && i.status !== 'done' && !S.session.cleared['n' + i.id]).sort((a, b) => dday(a) - dday(b))[0];
-  // 많이 저장한 것 = 최근 2주 가장 많이 모인 컬렉션
-  const two = L.filter(i => i.capturedAt >= TODAY() - 14 * DAY);
-  const subCount = {}; two.forEach(i => subCount[i.sub] = (subCount[i.sub] || 0) + 1);
-  const topSub = Object.entries(subCount).sort((a, b) => b[1] - a[1])[0];
-  const topItems = topSub ? L.filter(i => i.sub === topSub[0]).sort((a, b) => b.capturedAt - a.capturedAt) : [];
   const pal = palette(L.filter(i => i.capturedAt >= TODAY() - 30 * DAY));
   const grad = (arr) => `linear-gradient(90deg,${arr.map(b => b.c).join(',')})`;
-  const food = recent.filter(i => i.cat === '음식·카페');
-  const space = recent.filter(i => i.cat === '공간·인테리어' || i.cat === '취미·추천');
+  const bubbles = bubbleData();
   const sec = (t, more, inner) => `<div class="col gap12"><div class="between"><p class="t-sec" style="font-size:16px">${t}</p>${more}</div>${inner}</div>`;
-  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:22px">${hdr}
+  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:20px">${hdr}
     ${up ? `<div class="row gap12" style="background:var(--surface);border-radius:18px;padding:10px 12px;margin-top:-6px">
       <button data-a="coupon" data-id="${up.id}">${shot(up, 40, 52, 8)}</button>
       <button class="col f1" style="text-align:left;gap:2px" data-a="coupon" data-id="${up.id}"><span class="pill ${dday(up) <= 1 ? 'solid' : 'soft'}" style="align-self:flex-start;font-size:10.5px;padding:1px 7px">${ddLabel(dday(up))}</span><span class="t-b">${esc(up.deadline.label || up.title)}</span><span class="t-cap" style="font-size:11.5px">${mdw(parseYmd(up.deadline.date))}${up.deadline.time ? ' ' + ampm(up.deadline.time) : ''}</span></button>
       <button class="ink2" data-a="hideNoti" data-id="${up.id}">${ic('x', 18, 2.2)}</button></div>` : ''}
-    <div class="col gap10">
-      <div class="col gap2"><p class="t-h1">이번 주 저장 ${week.length}장</p><p class="t-cap">${md(mon)} – ${new Date().getDate()}일</p></div>
-      ${collage(heroItems)}
+    <div class="col gap2"><p class="t-h1">${esc(S.name)}님의 관심사</p><p class="t-cap">많이 모은 주제일수록 커요 · 이번 주 +${week.length}</p></div>
+    <div id="bubbleField" style="position:relative;height:440px;margin:-4px -20px 0;overflow:hidden;background:radial-gradient(120% 80% at 50% 45%,#fff7f3 0%,#ffffff 70%)">
+      ${bubbles.map(bubbleHTML).join('')}
+      ${!bubbles.length ? '<p class="t-cap" style="position:absolute;inset:0;display:grid;place-items:center">캡처를 올리면 관심사가 생겨요</p>' : ''}
     </div>
     <button class="row gap10" style="background:var(--accent-soft);border-radius:14px;padding:12px 14px;text-align:left" data-a="go" data-k="today"><span class="acc">${ic('sun', 18, 2)}</span><span class="f1" style="font-size:13.5px;font-weight:700">오늘의 한 장</span><span class="t-cap2" style="font-size:12px">잊고 있던 캡처 3장 ›</span></button>
-    ${topItems.length ? sec(`많이 저장한 것 · ${esc(topSub[0])}`, `<button class="t-more" data-a="zoneSub" data-k="${esc(topItems[0].cat)}" data-s="${esc(topSub[0])}">더보기 ›</button>`, hrow(topItems.slice(0, 8))) : ''}
+    ${week.length ? sec(`이번 주 저장 ${week.length}장`, `<span class="t-cap">${md(mon)} – ${new Date().getDate()}일</span>`, hrow(week.slice(0, 10))) : ''}
     ${sec('나의 컬러 팔레트', `<button class="t-more" data-a="go" data-k="report">리포트 ›</button>`, pal.length ? `<div class="col gap8"><div style="height:44px;border-radius:12px;background:${grad(pal.slice(0, 4))}"></div><div style="height:44px;border-radius:12px;background:${grad(pal.slice(3, 7).length > 1 ? pal.slice(3, 7) : pal)}"></div></div>` : '<p class="t-cap">캡처가 쌓이면 보여드려요</p>')}
-    ${food.length ? sec('먹고 싶은 것', `<button class="t-more" data-a="zone" data-k="fridge">냉장고 ›</button>`, hrow(food.slice(0, 8))) : ''}
-    ${space.length ? sec('추구하는 공간', `<button class="t-more" data-a="zone" data-k="cabinet">진열장 ›</button>`, hrow(space.slice(0, 8))) : ''}
   </div></div>${tabbar('home')}`);
 };
+AFTER.home = () => startBubbles();
 
 /* CUE Map · 지도 */
 const ZONES = [
@@ -300,7 +361,7 @@ SCREENS.map = (p) => {
   <div style="position:absolute;left:0;right:0;top:0;height:150px;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.96) 45%,rgba(255,255,255,0))"></div>
   <div style="position:relative;z-index:2;pointer-events:none">${statusbar()}</div>
   <div style="position:relative;z-index:2;padding:6px 16px 0">
-    <button class="row gap8" data-a="tab" data-k="search" style="width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
+    <button class="row gap8" data-a="go" data-k="search" style="width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
     <div class="chips scrollx" style="margin:10px -16px 0;padding:0 16px">${ZONES.map(z => `<button class="chip" style="background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.1);font-weight:700;color:var(--ink)" data-a="mapFocus" data-k="${z.id}">${z.name} <span class="ink3" style="font-weight:500">${zoneItems(z).length}</span></button>`).join('')}</div>
   </div>
   <div style="flex:1"></div>
@@ -554,25 +615,25 @@ SCREENS.search = (p) => {
   if (active) {
     const res = doSearch(q, f);
     const clues = Object.entries(f).filter(([, v]) => v);
-    return screenWrap(`${statusbar()}<div class="scroll"><div class="body g14" style="padding-top:8px">${searchBar}
+    return screenWrap(`${statusbar()}<div class="scroll"><div class="body g14" style="padding-top:8px"><div class="row gap6" style="margin-left:-8px">${backBtn()}<div class="f1">${searchBar}</div></div>
       ${clues.length ? `<div class="chips scrollx">${clues.map(([k, v]) => `<button class="chip on" data-a="clue" data-k="${k}" data-v="${esc(v)}">${k === 'color' ? `<i class="dot" style="width:12px;height:12px;background:${v}"></i> 색` : esc(v)} ${ic('x', 12, 2.4)}</button>`).join('')}</div>` : ''}
       <p class="t-cap">${res.length}장</p>
       <div class="masonry">${res.map(i => `<div class="m" data-a="found" data-id="${i.id}" style="border-radius:10px"><img src="${src(i)}" style="max-height:300px;object-fit:cover;object-position:top"></div>`).join('')}</div>
       ${!res.length ? '<p class="t-body" style="text-align:center;padding:40px 0">단서를 하나 빼 볼까요?</p>' : ''}
-    </div></div>${tabbar('search')}`);
+    </div></div>`);
   }
   const sec = (t, inner) => `<div class="col gap10"><p class="t-b" style="font-size:13.5px">${t}</p>${inner}</div>`;
   const chipRow = (k, arr) => `<div class="chips">${arr.map(v => `<button class="chip" style="padding:6px 12px;font-size:12.5px" data-a="clue" data-k="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
   const people = [...new Set([...CONTACTS.map(c => c.n).slice(0, 3), ...live().flatMap(i => (i.shared || []).map(s => s.to))])].slice(0, 4);
   return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:20px">
-    <p class="t-h1">찾기</p>${searchBar}
+    <div class="row gap6" style="margin-left:-8px">${backBtn()}<p class="t-h1">찾기</p></div>${searchBar}
     ${sec('언제', chipRow('when', Object.keys(whenRanges())))}
     ${sec('어디서 캡처했나요', chipRow('app', apps))}
     ${sec('어떤 화면이었나요', chipRow('screen', ['상품', '메뉴·가격', '지도·장소', '대화', '쿠폰']))}
     ${sec('무슨 색이었나요', `<div class="row gap8">${CLUE_COLORS.map(c => `<button class="dot lg" style="background:${c}" data-a="clue" data-k="color" data-v="${c}"></button>`).join('')}</div>`)}
     ${sec('누구에게 보냈나요', `<div class="chips">${people.map(v => `<button class="chip" style="padding:6px 12px;font-size:12.5px" data-a="clue" data-k="to" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`)}
     ${sec('최근 찾은 것', `<div class="col">${S.recent.map((r, k) => `<div class="row gap10" style="height:32px"><span class="ink3">${ic('clock', 16, 2)}</span><button class="f1" style="text-align:left;font-size:13px;color:var(--ink-2)" data-a="recent" data-k="${esc(r)}">${esc(r)}</button><button class="ink3" data-a="delRecent" data-i="${k}">${ic('x', 16, 2)}</button></div>`).join('')}</div>`)}
-  </div></div>${tabbar('search')}`);
+  </div></div>`);
 };
 AFTER.search = () => {
   const inp = document.getElementById('q'); if (!inp) return;
@@ -596,7 +657,7 @@ SCREENS.person = (p) => {
     <div class="chips">${people.map(v => `<button class="chip lg${v === to ? ' on' : ''}" data-a="person" data-k="${esc(v)}" data-r="1">${esc(v)}</button>`).join('')}</div>
     ${gs.map(g => `<div class="col gap10"><div class="between"><span class="t-sec">${md(g.at)} · ${esc(g.app)}</span><span class="t-cap" style="font-size:12.5px">${g.items.length}장</span></div><div class="grid4" style="gap:8px">${g.items.map(i => `<div class="shot" style="width:100%;aspect-ratio:80/100;border-radius:6px" data-a="detail" data-id="${i.id}"><img src="${src(i)}"></div>`).join('')}</div></div>`).join('') || '<p class="t-body" style="padding:24px 0">아직 보낸 캡처가 없어요</p>'}
     <div class="row gap8" style="align-items:flex-start;margin-top:4px"><span class="ink3" style="margin-top:1px">${ic('alert', 16, 2)}</span><span class="t-cap" style="font-size:12px;line-height:1.55">CUE!에서 공유한 캡처만 사람으로 찾을 수 있어요. 다른 앱에서 보낸 건 보관함에서 '보냈어요'로 표시해 주세요.</span></div>
-  </div></div>${tabbar('search')}`);
+  </div></div>`);
 };
 
 /* 4-3 / 7-1 스크린샷 상세 */
@@ -734,7 +795,7 @@ SCREENS.archive = () => {
     <div class="row" style="gap:0;margin-top:auto">${list.slice(0, 3).map((i, n) => `<div style="margin-left:${n ? -14 : 0}px;transform:rotate(${[-4, 2, 6][n]}deg)">${shot(i, 44, 60, 6, 'style="border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.1)"')}</div>`).join('') || '<span class="t-cap" style="font-size:11.5px">비어 있어요</span>'}</div></button>`;
   const row = (l, s, n, k) => `<button class="row gap8" style="padding:8px 0;text-align:left" data-a="pickDel" data-k="${k}"><div class="col f1"><span class="t-b" style="font-size:14px">${l}</span><span class="t-cap" style="font-size:11.5px">${s}</span></div><span style="font-size:14px;font-weight:700">${n}장</span><span class="ink3">${ic('right', 16, 2)}</span></button>`;
   return screenWrap(`${statusbar()}<div class="scroll"><div class="body g16">
-    <p class="t-h1" style="font-size:22px">관리</p>
+    <div class="between"><p class="t-h1" style="font-size:22px">관리</p><button class="ink2" data-a="go" data-k="settings" aria-label="설정">${ic('gear', 22, 1.8)}</button></div>
     <div class="row gap8" style="overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none">${stat(soonL, '곧 쓸 것', 'soon', true)}${stat(keptL, '간직', 'kept')}${stat(doneL, '다 쓴 것', 'done')}</div>
     ${rv.length ? `<div class="card row gap12" style="padding:12px 14px">${shot(rv[0], 36, 48, 6)}<div class="col f1 gap2"><span class="t-b">분류 확인 ${rv.length}장</span><span class="t-cap" style="font-size:11.5px">AI가 헷갈린 캡처</span></div><button class="chip on" data-a="go" data-k="review">확인</button></div>` : ''}
   </div>
