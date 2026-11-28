@@ -29,6 +29,8 @@ const P = {
   download:'<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
   copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+  map:'<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   arrowL:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'
 };
 const ic = (n, s = 22, sw = 1.8, extra = '') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${extra}>${P[n]}</svg>`;
@@ -64,7 +66,7 @@ const IDB = (() => {
   return { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: (k) => tx('readonly', s => s.get(k)), del: (k) => tx('readwrite', s => s.delete(k)), clear: () => tx('readwrite', s => s.clear()) };
 })();
 
-const DEFAULT_CATS = ['패션·뷰티', '음식·카페', '생활·정보', '운동', '공간·인테리어', '취미·추천', '장소·여행', '전시·문화'];
+const DEFAULT_CATS = ['패션', '뷰티', '음식·카페', '생활·정보', '공간·인테리어', '취미·추천', '장소·여행'];
 const CONTACTS = [{ n: '지현', c: '#c9a27a' }, { n: '동기방', c: '#8b93a8' }, { n: '가족방', c: '#6b7d5c' }, { n: '엄마', c: '#b5524c' }];
 let S; // 상태
 const imgURL = {}; // id → 표시용 URL
@@ -77,21 +79,21 @@ function sampleItems() {
       id: s.id, sample: true, cat: s.cat, sub: s.sub, title: s.title, summary: s.summary, ocr: s.ocr, app: s.app, screen: s.screen,
       colors: s.colors, kw: s.kw || [], tags: s.tags || (s.kw || []).slice(0, 2).map(k => '#' + k), conf: s.conf, reviewed: s.conf >= 0.8,
       deadline: s.dl ? { date: s.dl.date || ymd(TODAY() + s.dl.in * DAY), time: s.dl.time, label: s.dl.label, kind: s.dl.kind } : null,
-      capturedAt: cap, opens: s.opens, lastOpened: s.opens ? Math.max(cap, now - s.last * DAY) : cap, status: 'active',
+      capturedAt: cap, opens: s.opens, lastOpened: s.opens ? Math.max(cap, now - s.last * DAY) : cap, status: s.st || 'active',
       shared: (s.shared || []).map(x => ({ app: x.app, to: x.to, at: now - x.d * DAY })), memo: s.memo || '', boxes: s.boxes || [],
       size: 2400000 + (i * 7919) % 1800000
     };
   }).map(it => { if (it.shared.length) it.lastOpened = Math.min(it.lastOpened, ...it.shared.map(x => x.at - 60000)); return it; });
 }
 function freshState(withSamples) {
-  return { v: 2, name: '예린', onboarded: false, cats: DEFAULT_CATS.slice(), rules: [], items: withSamples ? sampleItems() : [], recent: ['피자 · 지난주', '베이지 체어', '테니스 라켓'], queue: null, lastBatch: [], session: { cleared: {} } };
+  return { v: 3, name: '예린', onboarded: false, cats: DEFAULT_CATS.slice(), rules: [], items: withSamples ? sampleItems() : [], recent: ['피자 · 지난주', '베이지 체어', '테니스 라켓'], queue: null, lastBatch: [], session: { cleared: {} } };
 }
 function save() { try { const { queue, ...rest } = S; localStorage.setItem('cue_state', JSON.stringify(rest)); } catch (e) { console.warn(e); } }
 function load() {
   try { S = JSON.parse(localStorage.getItem('cue_state')); } catch (e) { S = null; }
-  if (!S || S.v !== 2) S = freshState(true);
+  if (!S || S.v !== 3) S = freshState(true);
   S.queue = null; S.session = S.session || { cleared: {} };
-  S.items.forEach(it => { if (it.pending) { it.pending = false; it.error = it.error || '분석이 중단됐어요'; } });
+  S.items.forEach(it => { if (it.pending) { it.pending = false; it.error = it.error || '분석 중단'; } });
 }
 async function hydrateImages() {
   for (const it of S.items) {
@@ -135,7 +137,7 @@ function render(reset) {
 }
 
 /* ───────── 공통 조각 ───────── */
-const TABS = [['home', '홈', 'home'], ['taste', '취향', 'star'], ['search', '찾기', 'search'], ['calendar', '캘린더', 'cal'], ['archive', '보관함', 'archive']];
+const TABS = [['home', 'MY', 'user'], ['search', '찾기', 'search'], ['map', 'CUE Map', 'map'], ['calendar', '캘린더', 'cal'], ['archive', '관리', 'archive']];
 const tabbar = (on) => `<nav class="tabbar">${TABS.map(([k, l, i]) => `<button class="tab${k === on ? ' on' : ''}" data-a="tab" data-k="${k}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
 const nav = (left, mid = '', right = '') => `<div class="nav"><div class="row gap6 f1">${left}${mid}</div>${right}</div>`;
 const backBtn = (a = 'back', i = 'left') => `<button class="ic" data-a="${a}">${ic(i, 22, 2)}</button>`;
@@ -155,15 +157,15 @@ SCREENS.onb1 = () => screenWrap(`${statusbar()}
     <div style="position:absolute;left:76px;top:18px">${shot(byId('IMG_7171'), 102, 150, 10, 'style="box-shadow:0 4px 14px rgba(0,0,0,.12)"')}</div>
     <div style="position:absolute;left:152px;top:42px">${shot(byId('IMG_7177'), 98, 130, 10, 'style="box-shadow:0 4px 16px rgba(0,0,0,.16)"')}</div>
   </div>
-  <h1 class="t-h0" style="margin-top:18px;line-height:1.45">스크린샷 알아서<br>제자리를 찾아요</h1>
-  <p class="t-body" style="font-size:13px;margin-top:14px;line-height:1.6">CUE!는 사진 보관함의 스크린샷을 읽어 관심사별로 정리해요. 원본은 사진 앱에 그대로 두고, 보관함에서 '비우기'를 할 때만 지워요.</p>
+  <h1 class="t-h0" style="margin-top:18px;line-height:1.45">스크린샷,<br>알아서 제자리로</h1>
+  <p class="t-body" style="font-size:13px;margin-top:14px;line-height:1.6">스크린샷을 읽고 관심사별로 정리해요. 원본은 사진 앱에 그대로 둬요.</p>
   <div class="col gap10" style="margin-top:22px">
-    ${['새 스크린샷을 관심사별로 정리', '날짜가 있으면 캘린더에 먼저', '다 쓴 캡처는 한 번에 비우기'].map(t => `<div class="row gap10" style="font-size:13px;font-weight:500"><i style="width:5px;height:5px;border-radius:50%;background:var(--accent)"></i>${t}</div>`).join('')}
+    ${['관심사별 자동 정리', '기한은 캘린더에', '다 쓴 캡처는 한 번에 정리'].map(t => `<div class="row gap10" style="font-size:13px;font-weight:500"><i style="width:5px;height:5px;border-radius:50%;background:var(--accent)"></i>${t}</div>`).join('')}
   </div>
 </div></div>
 <div class="bottom" style="padding-bottom:calc(36px + var(--sab))">
   <button class="btn primary" data-a="go" data-k="onb2">전체 사진 접근 허용</button>
-  <p class="t-cap" style="text-align:center;font-size:11.5px;margin-top:8px">'선택한 사진만'을 고르면 새로 찍은 캡처를 볼 수 없어요</p>
+  <p class="t-cap" style="text-align:center;font-size:11.5px;margin-top:8px">'선택한 사진만'은 새 캡처를 못 봐요</p>
 </div>`);
 
 /* 1-2 온보딩 · AI 분석 동의 */
@@ -171,69 +173,194 @@ SCREENS.onb2 = () => screenWrap(`${statusbar()}
 <div class="scroll"><div class="body" style="gap:0">
   <p class="t-cap">2 / 2</p>
   <div style="width:52px;height:52px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);margin-top:20px">${ic('shield', 22, 2)}</div>
-  <h1 class="t-h0" style="margin-top:22px">스크린샷을 읽으려면<br>AI 분석이 필요해요</h1>
-  <p class="t-body" style="font-size:13px;margin-top:14px;line-height:1.6">관심사, 취향 키워드, 기한을 알아내려면 스크린샷을 외부 AI로 보내야 해요. 대신 이렇게 지켜요.</p>
+  <h1 class="t-h0" style="margin-top:22px">AI 분석에<br>동의해 주세요</h1>
+  <p class="t-body" style="font-size:13px;margin-top:14px;line-height:1.6">관심사·기한을 찾으려면 외부 AI로 보내요.</p>
   <div class="col gap12" style="margin-top:22px">
-    ${[['기기에서 먼저 걸러요', '계좌번호·주민번호·금융 앱 화면이 보이면 보내지 않고 직접 고르게 해요.'], ['한 장에 한 번만 보내요', '분석 결과만 내 폰에 저장하고, 서버에는 사진을 남기지 않아요.'], ['언제든 끌 수 있어요', '끄면 기기 안 인식(글자·날짜·색)만으로 정리해요.']].map(([a, b]) => `<div class="card" style="border-radius:12px;padding:14px 16px"><p class="t-b" style="font-size:13.5px">${a}</p><p class="t-cap2" style="font-size:12px;margin-top:4px;line-height:1.5">${b}</p></div>`).join('')}
+    ${[['민감 정보는 기기에서 차단', '계좌·주민번호·금융 화면은 보내지 않아요'], ['한 장에 한 번만', '사진은 서버에 남기지 않아요'], ['언제든 끄기', '끄면 기기 안 인식만 써요']].map(([a, b]) => `<div class="card" style="border-radius:12px;padding:14px 16px"><p class="t-b" style="font-size:13.5px">${a}</p><p class="t-cap2" style="font-size:12px;margin-top:4px;line-height:1.5">${b}</p></div>`).join('')}
   </div>
 </div></div>
 <div class="bottom" style="padding-bottom:calc(36px + var(--sab))">
   <button class="btn primary" data-a="startUpload">동의하고 시작하기</button>
-  <button class="btn sub" data-a="skipOnb">나중에 할게요</button>
+  <button class="btn sub" data-a="skipOnb">나중에</button>
 </div>`);
 
-/* 2-1 / 2-2 홈 */
+/* MY 탭 · 이번 주 저장 */
+function collage(items, h = 300) {
+  // 무드보드처럼 겹쳐 놓기
+  const slots = [[4, 18, 118, -6], [96, 4, 128, 4], [214, 22, 116, -3], [28, 128, 104, 5], [128, 118, 120, -4], [236, 138, 108, 7], [-6, 216, 96, -9], [292, 2, 96, 9], [180, 214, 100, 3]];
+  return `<div style="position:relative;height:${h}px;margin:0 -20px;overflow:hidden;background:linear-gradient(180deg,#f6f3ef,#ece7e1)">
+    ${items.slice(0, slots.length).map((it, k) => { const [x, y, w, r] = slots[k]; return `<button data-a="detail" data-id="${it.id}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${Math.round(w * 1.35)}px;transform:rotate(${r}deg);border-radius:10px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.16);border:3px solid #fff;z-index:${k % 3 + 1}"><img src="${src(it)}" style="width:100%;height:100%;object-fit:cover;object-position:top"></button>`; }).join('')}
+  </div>`;
+}
+const hrow = (items, label) => `<div class="row gap8" style="overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none;align-items:flex-start">${items.map(i => `<button class="col" style="flex:none;width:96px;text-align:left;gap:6px" data-a="detail" data-id="${i.id}"><div class="shot" style="width:96px;height:128px;border-radius:10px"><img src="${src(i)}"></div><span class="ellipsis" style="font-size:12px;font-weight:500;width:96px">${esc(i.title)}</span></button>`).join('')}</div>`;
+
 SCREENS.home = () => {
   const q = S.queue;
-  const hdr = `<div class="between"><span class="t-logo" data-a="logoTap">CUE!</span><div class="row" style="gap:19px"><button data-a="go" data-k="settings" style="width:30px;height:24px;font-size:10px;font-weight:700;color:#000;padding-top:9px;line-height:1.45">MY</button><button data-a="go" data-k="lock" aria-label="알림">${ic('bell', 22, 1.8)}</button></div></div>`;
+  const hdr = `<div class="between"><span class="t-logo" data-a="logoTap">CUE!</span><button data-a="go" data-k="settings" aria-label="설정" class="ink2">${ic('gear', 22, 1.8)}</button></div>`;
   if (q && q.done < q.total) {
     const batch = q.ids.map(byId).filter(Boolean);
     const doneItems = batch.filter(i => !i.pending);
     const pend = batch.length - doneItems.length;
     const remain = Math.max(1, Math.round((q.total - q.done) * 3));
-    const cells = doneItems.slice(0, 9).map(i => `<div class="cell" data-a="detail" data-id="${i.id}"><div class="shot"><img src="${src(i)}"></div><p class="t-cap2" style="font-size:12px">${esc(i.cat)}</p></div>`).join('')
+    const cells = doneItems.slice(0, 9).map(i => `<div class="cell" data-a="detail" data-id="${i.id}"><div class="shot"><img src="${src(i)}"></div><p class="t-cap2" style="font-size:12px">${esc(zoneOf(i.cat).name)} · ${esc(i.sub)}</p></div>`).join('')
       + Array.from({ length: Math.min(pend, Math.max(0, 9 - doneItems.length)) }).map(() => `<div class="cell"><div class="shot ph"></div></div>`).join('');
     return screenWrap(`${statusbar()}<div class="scroll"><div class="body">${hdr}
-      <div class="card soft" style="padding:16px 16px 14px"><p class="t-sec" style="font-size:14.5px">새로 들어온 캡처 ${q.total}장을 정리하고 있어요</p>
+      <div class="card soft" style="padding:16px 16px 14px"><p class="t-sec" style="font-size:14.5px">새 캡처 ${q.total}장 정리 중</p>
         <div class="prog" style="margin-top:12px"><i style="width:${Math.round(q.done / q.total * 100)}%"></i></div>
-        <p class="t-cap2" style="margin-top:10px;font-size:12px">${q.done} / ${q.total} · ${q.since} <span class="acc" style="font-weight:700">약 ${remain}초</span></p></div>
-      <p class="t-sec">방금 정리된 것</p>
+        <p class="t-cap2" style="margin-top:10px;font-size:12px">${q.done} / ${q.total} · <span class="acc" style="font-weight:700">약 ${remain}초</span></p></div>
+      <p class="t-sec">방금 정리됨</p>
       <div class="grid3">${cells}</div>
     </div></div>${tabbar('home')}`);
   }
   const L = live();
   const mon = TODAY() - ((new Date().getDay() + 6) % 7) * DAY;
-  const week = L.filter(i => i.capturedAt >= mon);
-  const rv = needReview();
-  const auto = week.filter(i => i.reviewed).length;
-  const up = L.filter(i => i.deadline && dday(i) >= 0 && i.status !== 'done').sort((a, b) => dday(a) - dday(b)).slice(0, 3);
-  const cats = S.cats.filter(c => catCount(c)).sort((a, b) => catCount(b) - catCount(a));
-  const expanded = cur().p.allCats;
-  const card = (c) => {
-    const its = L.filter(i => i.cat === c).sort((a, b) => b.capturedAt - a.capturedAt);
-    const wk = its.filter(i => i.capturedAt >= TODAY() - 6 * DAY).length;
-    return `<button data-a="interest" data-k="${esc(c)}" style="position:relative;height:96px;border-radius:14px;background:var(--surface);overflow:hidden;text-align:left">
-      <div style="position:absolute;right:0;top:0;width:64px;height:96px">${its[0] ? `<img src="${src(its[0])}" style="width:100%;height:100%;object-fit:cover;object-position:top">` : ''}</div>
-      <div style="position:absolute;left:14px;top:14px" class="col gap2"><span class="t-b">${esc(c)}</span><span class="t-cap2">${its.length}장</span></div>
-      ${wk ? `<span style="position:absolute;left:14px;top:68px;font-size:11px;font-weight:700" class="acc">+${wk} 이번 주</span>` : ''}</button>`;
-  };
-  return screenWrap(`${statusbar()}<div class="scroll"><div class="body">${hdr}
-    <div class="col gap2"><p class="t-h1">${esc(S.name)}님, 이번 주 캡처 ${week.length}장</p><p class="t-cap">${md(mon)} – ${new Date().getDate()}일</p></div>
-    <div class="card"><div class="between"><div class="row" style="gap:24px">
-      <div class="col"><span style="font-size:22px;font-weight:700;line-height:1.45">${auto}</span><span class="t-cap2">알아서 정리</span></div>
-      <div class="col"><span style="font-size:22px;font-weight:700;line-height:1.45" class="acc">${rv.length}</span><span class="t-cap2">확인 필요</span></div></div>
-      ${rv.length ? `<button class="chip on" data-a="go" data-k="review">확인하기 ${rv.length}</button>` : `<span class="chip">모두 확인했어요</span>`}</div></div>
-    <div class="between"><p class="t-sec">다가오는 것</p><button class="t-more" data-a="tab" data-k="calendar">캘린더 ›</button></div>
-    <div class="col gap10">${up.length ? up.map(i => { const n = dday(i); return `<button class="row gap12" style="text-align:left" data-a="coupon" data-id="${i.id}">${shot(i, 40, 52, 8)}<div class="col f1 gap2" style="gap:1px"><span class="t-b ellipsis">${esc(i.deadline.label || i.title)}</span><span class="t-cap2">${mdw(parseYmd(i.deadline.date))}${i.deadline.time ? (i.deadline.time === '23:59' ? '까지' : ' ' + ampm(i.deadline.time)) : '까지'}</span></div><span class="pill ${n <= 1 ? 'solid' : 'soft'}">${ddLabel(n)}</span></button>`; }).join('') : '<p class="t-cap">기한이 있는 캡처가 아직 없어요</p>'}</div>
-    <div class="between"><p class="t-sec">관심사</p><button class="t-more" data-a="toggleCats">${expanded ? '접기' : `${cats.length}개 전체 ›`}</button></div>
-    <div class="grid2" style="gap:10px">${(expanded ? cats : cats.slice(0, 4)).map(card).join('')}</div>
+  const week = L.filter(i => i.capturedAt >= mon).sort((a, b) => b.capturedAt - a.capturedAt);
+  const recent = L.slice().sort((a, b) => b.capturedAt - a.capturedAt);
+  const heroItems = (week.length >= 6 ? week : recent).slice(0, 9);
+  const up = L.filter(i => i.deadline && dday(i) >= 0 && dday(i) <= 7 && i.status !== 'done' && !S.session.cleared['n' + i.id]).sort((a, b) => dday(a) - dday(b))[0];
+  // 많이 저장한 것 = 최근 2주 가장 많이 모인 컬렉션
+  const two = L.filter(i => i.capturedAt >= TODAY() - 14 * DAY);
+  const subCount = {}; two.forEach(i => subCount[i.sub] = (subCount[i.sub] || 0) + 1);
+  const topSub = Object.entries(subCount).sort((a, b) => b[1] - a[1])[0];
+  const topItems = topSub ? L.filter(i => i.sub === topSub[0]).sort((a, b) => b.capturedAt - a.capturedAt) : [];
+  const pal = palette(L.filter(i => i.capturedAt >= TODAY() - 30 * DAY));
+  const grad = (arr) => `linear-gradient(90deg,${arr.map(b => b.c).join(',')})`;
+  const food = recent.filter(i => i.cat === '음식·카페');
+  const space = recent.filter(i => i.cat === '공간·인테리어' || i.cat === '취미·추천');
+  const sec = (t, more, inner) => `<div class="col gap12"><div class="between"><p class="t-sec" style="font-size:16px">${t}</p>${more}</div>${inner}</div>`;
+  return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="gap:22px">${hdr}
+    ${up ? `<div class="row gap12" style="background:var(--surface);border-radius:18px;padding:10px 12px;margin-top:-6px">
+      <button data-a="coupon" data-id="${up.id}">${shot(up, 40, 52, 8)}</button>
+      <button class="col f1" style="text-align:left;gap:2px" data-a="coupon" data-id="${up.id}"><span class="pill ${dday(up) <= 1 ? 'solid' : 'soft'}" style="align-self:flex-start;font-size:10.5px;padding:1px 7px">${ddLabel(dday(up))}</span><span class="t-b">${esc(up.deadline.label || up.title)}</span><span class="t-cap" style="font-size:11.5px">${mdw(parseYmd(up.deadline.date))}${up.deadline.time ? ' ' + ampm(up.deadline.time) : ''}</span></button>
+      <button class="ink2" data-a="hideNoti" data-id="${up.id}">${ic('x', 18, 2.2)}</button></div>` : ''}
+    <div class="col gap10">
+      <div class="col gap2"><p class="t-h1">이번 주 저장 ${week.length}장</p><p class="t-cap">${md(mon)} – ${new Date().getDate()}일</p></div>
+      ${collage(heroItems)}
+    </div>
+    <button class="row gap10" style="background:var(--accent-soft);border-radius:14px;padding:12px 14px;text-align:left" data-a="go" data-k="today"><span class="acc">${ic('sun', 18, 2)}</span><span class="f1" style="font-size:13.5px;font-weight:700">오늘의 한 장</span><span class="t-cap2" style="font-size:12px">잊고 있던 캡처 3장 ›</span></button>
+    ${topItems.length ? sec(`많이 저장한 것 · ${esc(topSub[0])}`, `<button class="t-more" data-a="zoneSub" data-k="${esc(topItems[0].cat)}" data-s="${esc(topSub[0])}">더보기 ›</button>`, hrow(topItems.slice(0, 8))) : ''}
+    ${sec('나의 컬러 팔레트', `<button class="t-more" data-a="go" data-k="report">리포트 ›</button>`, pal.length ? `<div class="col gap8"><div style="height:44px;border-radius:12px;background:${grad(pal.slice(0, 4))}"></div><div style="height:44px;border-radius:12px;background:${grad(pal.slice(3, 7).length > 1 ? pal.slice(3, 7) : pal)}"></div></div>` : '<p class="t-cap">캡처가 쌓이면 보여드려요</p>')}
+    ${food.length ? sec('먹고 싶은 것', `<button class="t-more" data-a="zone" data-k="fridge">냉장고 ›</button>`, hrow(food.slice(0, 8))) : ''}
+    ${space.length ? sec('추구하는 공간', `<button class="t-more" data-a="zone" data-k="cabinet">진열장 ›</button>`, hrow(space.slice(0, 8))) : ''}
   </div></div>${tabbar('home')}`);
+};
+
+/* CUE Map · 지도 */
+const ZONES = [
+  { id: 'closet', name: '옷장', cats: ['패션'], x: 160, y: 250, desc: '옷·가방·액세서리' },
+  { id: 'vanity', name: '화장대', cats: ['뷰티'], x: 480, y: 215, desc: '메이크업·네일·헤어' },
+  { id: 'fridge', name: '냉장고', cats: ['음식·카페'], x: 520, y: 540, desc: '맛집·디저트·레시피' },
+  { id: 'shelf', name: '책장', cats: ['생활·정보'], x: 170, y: 610, desc: '정보·기사·글' },
+  { id: 'cabinet', name: '진열장', cats: ['공간·인테리어', '취미·추천'], x: 380, y: 880, desc: '공간·취미·선물' },
+  { id: 'suitcase', name: '캐리어', cats: ['장소·여행'], x: 620, y: 900, desc: '여행·가볼 곳' }
+];
+function zoneOf(cat) { return ZONES.find(z => z.cats.includes(cat)) || ZONES[3]; }
+const zoneItems = (z) => live().filter(i => z.cats.includes(i.cat) || (z.id === 'shelf' && !ZONES.some(o => o.cats.includes(i.cat)))).sort((a, b) => b.capturedAt - a.capturedAt);
+
+/* 가구 그림 (SVG) */
+function furn(id, w) {
+  const S0 = (vb, body) => `<svg width="${w}" viewBox="0 0 ${vb}" style="display:block">${body}</svg>`;
+  switch (id) {
+    case 'closet': return S0('120 110', `<rect x="6" y="4" width="108" height="100" rx="4" fill="#d8d2c8"/><rect x="12" y="10" width="46" height="70" rx="2" fill="#c3bcb0"/><rect x="62" y="10" width="46" height="88" rx="2" fill="#c3bcb0"/><rect x="12" y="84" width="46" height="14" rx="2" fill="#e6e1d8"/><line x1="14" y1="20" x2="56" y2="20" stroke="#8d867b" stroke-width="2"/><line x1="64" y1="20" x2="106" y2="20" stroke="#8d867b" stroke-width="2"/><path d="M22 20 l-6 22 h16z M36 20 l-6 26 h16z M74 20 l-7 30 h16z M90 20 l-5 22 h12z" fill="#f2b8c6"/><path d="M36 20 l-6 26 h16z" fill="#5a3d2a"/><path d="M90 20 l-5 22 h12z" fill="#2a2a2e"/><rect x="6" y="104" width="10" height="4" fill="#a39b8f"/><rect x="104" y="104" width="10" height="4" fill="#a39b8f"/>`);
+    case 'vanity': return S0('120 110', `<ellipse cx="60" cy="34" rx="30" ry="30" fill="#efe9e1" stroke="#c9a27a" stroke-width="4"/><ellipse cx="54" cy="28" rx="10" ry="16" fill="#fff" opacity=".6"/><rect x="10" y="64" width="100" height="12" rx="3" fill="#c9a27a"/><rect x="16" y="76" width="6" height="30" fill="#a88560"/><rect x="98" y="76" width="6" height="30" fill="#a88560"/><rect x="30" y="54" width="6" height="12" rx="1" fill="#e98f86"/><rect x="40" y="50" width="8" height="16" rx="2" fill="#f2d4c8"/><circle cx="84" cy="60" r="5" fill="#d95c4a"/><rect x="72" y="52" width="5" height="14" rx="1" fill="#3a2a24"/>`);
+    case 'fridge': return S0('120 120', `<rect x="22" y="4" width="76" height="112" rx="8" fill="#e8ecef" stroke="#c7ced4" stroke-width="2"/><line x1="22" y1="42" x2="98" y2="42" stroke="#c7ced4" stroke-width="2"/><rect x="86" y="14" width="4" height="20" rx="2" fill="#9aa4ad"/><rect x="86" y="52" width="4" height="30" rx="2" fill="#9aa4ad"/><rect x="34" y="58" width="16" height="12" rx="2" fill="#f2c43a" opacity=".8"/><rect x="54" y="54" width="12" height="16" rx="3" fill="#c8342a" opacity=".7"/><rect x="34" y="80" width="40" height="3" fill="#d5dce2"/>`);
+    case 'shelf': return S0('120 120', `<rect x="10" y="4" width="100" height="112" rx="3" fill="#c9a27a"/><rect x="16" y="10" width="40" height="30" fill="#5a4030"/><rect x="64" y="10" width="40" height="30" fill="#5a4030"/><rect x="16" y="46" width="40" height="30" fill="#5a4030"/><rect x="64" y="46" width="40" height="30" fill="#5a4030"/><rect x="16" y="82" width="88" height="28" fill="#5a4030"/><rect x="20" y="16" width="6" height="24" fill="#e8d23a"/><rect x="28" y="20" width="6" height="20" fill="#3d7bf0"/><rect x="36" y="14" width="5" height="26" fill="#efe6d8"/><rect x="70" y="52" width="6" height="24" fill="#e04a3a"/><rect x="78" y="56" width="6" height="20" fill="#efe6d8"/><rect x="24" y="88" width="6" height="22" fill="#6b8a3a"/><rect x="32" y="92" width="6" height="18" fill="#efe6d8"/><rect x="74" y="20" width="18" height="20" rx="2" fill="#efe6d8" transform="rotate(-8 83 30)"/>`);
+    case 'cabinet': return S0('120 120', `<rect x="14" y="4" width="92" height="112" rx="4" fill="#3a3a3e"/><rect x="20" y="10" width="80" height="96" rx="2" fill="#d6e4ec" opacity=".55"/><line x1="20" y1="42" x2="100" y2="42" stroke="#fff" stroke-width="2"/><line x1="20" y1="74" x2="100" y2="74" stroke="#fff" stroke-width="2"/><circle cx="40" cy="32" r="8" fill="#f2a7b8"/><rect x="62" y="22" width="20" height="18" rx="3" fill="#e2b13c"/><path d="M34 72 q8 -18 16 0z" fill="#e8c4be"/><rect x="66" y="56" width="12" height="16" rx="6" fill="#81d8d0"/><rect x="34" y="88" width="24" height="16" rx="2" fill="#c9a27a"/><circle cx="78" cy="96" r="7" fill="#c8342a"/>`);
+    case 'suitcase': return S0('120 110', `<rect x="48" y="4" width="24" height="12" rx="4" fill="none" stroke="#5a5a5e" stroke-width="4"/><rect x="24" y="14" width="72" height="84" rx="10" fill="#5d7ea8"/><line x1="44" y1="20" x2="44" y2="92" stroke="#4a6a92" stroke-width="4"/><line x1="76" y1="20" x2="76" y2="92" stroke="#4a6a92" stroke-width="4"/><rect x="50" y="40" width="20" height="14" rx="3" fill="#f2d0d8"/><circle cx="36" cy="102" r="5" fill="#2a2a2e"/><circle cx="84" cy="102" r="5" fill="#2a2a2e"/>`);
+  }
+  return '';
+}
+
+const MAP_SC = 0.62;
+SCREENS.map = (p) => {
+  const W = 760, H = 1060, SC = MAP_SC;
+  const pin = (z) => { const n = zoneItems(z).length; const its = zoneItems(z); const wk = its.filter(i => i.capturedAt >= TODAY() - 6 * DAY).length;
+    return `<button class="mappin" data-a="zone" data-k="${z.id}" style="position:absolute;left:${z.x * SC}px;top:${z.y * SC}px;transform:translate(-50%,-50%)">
+      <div style="position:relative;width:100px;padding:8px 7px 7px;background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.28)">
+        ${furn(z.id, 86)}
+        <div class="between" style="margin-top:6px;padding:0 2px"><span style="font-size:13px;font-weight:700">${z.name}</span><span class="t-cap" style="font-size:11px">${n}장</span></div>
+        ${wk ? `<span style="position:absolute;top:-8px;right:-8px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;box-shadow:0 2px 6px rgba(255,77,18,.4)">+${wk}</span>` : ''}
+      </div><i style="display:block;width:14px;height:14px;background:#fff;transform:rotate(45deg);margin:-8px auto 0;border-radius:2px"></i></button>`; };
+  const streets = `<svg width="${W * SC}" height="${H * SC}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0">
+    <rect width="${W}" height="${H}" fill="#e4ebf1"/>
+    <g fill="#3a3a3e">
+      <rect x="40" y="60" width="250" height="330" rx="14"/><rect x="350" y="40" width="250" height="300" rx="14"/><rect x="650" y="60" width="150" height="300" rx="14"/>
+      <rect x="20" y="460" width="290" height="290" rx="14"/><rect x="370" y="400" width="300" height="270" rx="14"/>
+      <rect x="40" y="820" width="220" height="230" rx="14"/><rect x="250" y="730" width="230" height="300" rx="14"/><rect x="520" y="740" width="230" height="280" rx="14"/>
+    </g>
+    <g fill="#4a4a4f"><rect x="60" y="80" width="90" height="120" rx="8"/><rect x="380" y="250" width="100" height="70" rx="8"/><rect x="40" y="480" width="70" height="110" rx="8"/><rect x="560" y="600" width="90" height="50" rx="8"/><rect x="60" y="960" width="120" height="70" rx="8"/></g>
+    <rect x="690" y="420" width="90" height="250" rx="40" fill="#b9d8a6"/><circle cx="720" cy="470" r="14" fill="#9cc684"/><circle cx="745" cy="540" r="18" fill="#9cc684"/>
+    <g stroke="#cfe3fa" stroke-width="44" fill="none" stroke-linecap="round"><path d="M-20 420 L780 380"/><path d="M320 -20 L330 1080"/><path d="M-20 790 L780 715"/><path d="M630 -20 L700 1080"/></g>
+    <g stroke="#fff" stroke-width="2" stroke-dasharray="10 12" fill="none" opacity=".9"><path d="M-20 420 L780 380"/><path d="M320 -20 L330 1080"/><path d="M-20 790 L780 715"/><path d="M630 -20 L700 1080"/></g>
+    <g font-family="Noto Sans KR" font-size="18" font-weight="700" fill="#6f8eb0"><text x="80" y="402" transform="rotate(-2.9 80 402)">취향로 1길</text><text x="60" y="774" transform="rotate(-5.4 60 774)">CUE로</text><text x="340" y="160" transform="rotate(89 340 160)">저장길</text><text x="672" y="220" transform="rotate(85 672 220)">잊지마길</text></g>
+  </svg>`;
+  return screenWrap(`<div id="mapView" style="position:absolute;inset:0;overflow:hidden;background:#e4ebf1;touch-action:none">
+    <div id="mapCanvas" style="position:absolute;left:0;top:0;width:${W * SC}px;height:${H * SC}px;will-change:transform">${streets}${ZONES.map(pin).join('')}</div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:0;height:150px;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.96) 45%,rgba(255,255,255,0))"></div>
+  <div style="position:relative;z-index:2;pointer-events:none">${statusbar()}</div>
+  <div style="position:relative;z-index:2;padding:6px 16px 0">
+    <button class="row gap8" data-a="tab" data-k="search" style="width:100%;height:48px;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 4px 16px rgba(0,0,0,.12);padding:0 16px;text-align:left"><span class="f1 ink3" style="font-size:14px">어디에 뒀더라?</span>${ic('search', 20, 2)}</button>
+    <div class="chips scrollx" style="margin:10px -16px 0;padding:0 16px">${ZONES.map(z => `<button class="chip" style="background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.1);font-weight:700;color:var(--ink)" data-a="mapFocus" data-k="${z.id}">${z.name} <span class="ink3" style="font-weight:500">${zoneItems(z).length}</span></button>`).join('')}</div>
+  </div>
+  <div style="flex:1"></div>
+  <p style="position:relative;z-index:2;align-self:center;margin-bottom:10px;background:rgba(18,18,20,.75);color:#fff;font-size:11.5px;padding:5px 12px;border-radius:99px;pointer-events:none">끌어서 둘러보기</p>
+  <div style="position:relative;z-index:2">${tabbar('map')}</div>`);
+};
+let mapPos = null;
+AFTER.map = (p) => {
+  const view = document.getElementById('mapView'), cv = document.getElementById('mapCanvas'); if (!view) return;
+  const vw = view.clientWidth, vh = view.clientHeight, W = 760 * MAP_SC, H = 1060 * MAP_SC;
+  const clamp = (x, y) => [Math.min(40, Math.max(vw - W - 40, x)), Math.min(140, Math.max(vh - H - 100, y))];
+  if (!mapPos) mapPos = clamp((vw - W) / 2, 112);
+  if (p.focus) { const z = ZONES.find(o => o.id === p.focus); if (z) mapPos = clamp(vw / 2 - z.x * MAP_SC, vh / 2 - z.y * MAP_SC); p.focus = null; cv.style.transition = 'transform .35s'; }
+  const apply = () => { cv.style.transform = `translate(${mapPos[0]}px,${mapPos[1]}px)`; };
+  apply();
+  let st = null, moved = 0;
+  view.addEventListener('pointerdown', e => { st = [e.clientX, e.clientY, ...mapPos]; moved = 0; cv.style.transition = 'none'; });
+  view.addEventListener('pointermove', e => { if (!st) return; const dx = e.clientX - st[0], dy = e.clientY - st[1]; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); mapPos = clamp(st[2] + dx, st[3] + dy); apply(); });
+  const end = () => { st = null; };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end); view.addEventListener('pointerleave', end);
+  view.addEventListener('click', e => { if (moved > 8) { e.stopPropagation(); e.preventDefault(); } }, true);
+};
+
+/* 가구 안 · 무드보드 + 목록 */
+const HERO_SLOTS = {
+  closet: { bg: 'linear-gradient(180deg,#e7e2da,#d8d2c8)', draw: `<div style="position:absolute;left:24px;right:24px;top:14px;bottom:0;background:#cfc8bd;border-radius:6px 6px 0 0;box-shadow:inset 0 0 0 8px #e3ddd4"></div><div style="position:absolute;left:50%;top:14px;bottom:0;width:8px;margin-left:-4px;background:#e3ddd4"></div><div style="position:absolute;left:36px;right:36px;top:44px;height:4px;background:#8d867b;border-radius:2px"></div><div style="position:absolute;left:36px;right:36px;top:168px;height:4px;background:#8d867b;border-radius:2px"></div>`, slots: [[44, 48, 66, -3, 1], [100, 50, 62, 4, 1], [196, 48, 66, -2, 1], [252, 50, 62, 5, 1], [60, 172, 60, 3, 1], [120, 174, 64, -4, 1], [210, 172, 60, 2, 1], [262, 174, 58, -3, 1]] },
+  vanity: { bg: 'linear-gradient(180deg,#f4ece4,#eadfd3)', draw: `<div style="position:absolute;left:50%;top:14px;width:220px;height:200px;margin-left:-110px;border-radius:50%;background:#f8f4ef;box-shadow:inset 0 0 0 10px #c9a27a"></div><div style="position:absolute;left:12px;right:12px;bottom:28px;height:22px;background:#c9a27a;border-radius:6px"></div>`, slots: [[96, 44, 62, -5], [150, 30, 62, 3], [200, 50, 60, 7], [118, 116, 58, 4], [176, 110, 60, -4], [30, 168, 56, -8], [268, 166, 56, 8], [86, 176, 50, 5], [214, 178, 50, -6]] },
+  fridge: { bg: 'linear-gradient(180deg,#f1f5f7,#dfe6eb)', draw: `<div style="position:absolute;inset:10px 18px 0;background:radial-gradient(circle at 50% 30%,#ffffff,#dce4ea);border-radius:10px 10px 0 0;box-shadow:inset 0 0 0 6px #c7ced4"></div>${[96, 186].map(y => `<div style="position:absolute;left:24px;right:24px;top:${y}px;height:6px;background:rgba(150,165,178,.6);border-radius:3px"></div>`).join('')}`, slots: [[40, 22, 54, -2], [98, 20, 56, 3], [160, 24, 52, -4], [214, 20, 56, 2], [266, 26, 50, 5], [48, 112, 54, 4], [108, 110, 56, -3], [170, 114, 52, 2], [228, 110, 56, -5]] },
+  shelf: { bg: 'linear-gradient(180deg,#d8b48c,#c9a27a)', draw: `${[[18, 12], [132, 12], [246, 12], [18, 136], [132, 136], [246, 136]].map(([x, y]) => `<div style="position:absolute;left:${x}px;top:${y}px;width:106px;height:116px;background:linear-gradient(180deg,#4a3426,#6a4a36);border-radius:4px;box-shadow:inset 0 6px 10px rgba(0,0,0,.35)"></div>`).join('')}`, slots: [[30, 30, 58, -4], [66, 36, 50, 6], [150, 28, 62, 2], [262, 32, 56, -3], [36, 152, 54, 5], [150, 150, 58, -5], [186, 160, 46, 4], [264, 154, 56, 2]] },
+  cabinet: { bg: 'linear-gradient(180deg,#4a4a4f,#3a3a3e)', draw: `<div style="position:absolute;inset:10px 16px 0;background:rgba(214,228,236,.18);border-radius:8px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)"></div>${[124, 238].map(y => `<div style="position:absolute;left:16px;right:16px;top:${y}px;height:4px;background:rgba(255,255,255,.55)"></div>`).join('')}`, slots: [[36, 30, 64, -4], [110, 24, 66, 3], [190, 30, 62, -2], [260, 26, 60, 5], [52, 140, 62, 4], [134, 144, 60, -5], [212, 140, 64, 2]] },
+  suitcase: { bg: 'linear-gradient(180deg,#dce6f2,#c7d6e8)', draw: `<div style="position:absolute;left:30px;right:30px;top:18px;bottom:-10px;background:#5d7ea8;border-radius:22px"></div><div style="position:absolute;left:44px;right:44px;top:32px;bottom:0;background:#e9eef4;border-radius:14px"></div>`, slots: [[60, 50, 70, -6], [140, 42, 72, 4], [220, 54, 66, 7], [96, 150, 64, 3], [180, 148, 66, -4]] }
+};
+SCREENS.zone = (p) => {
+  const z = ZONES.find(o => o.id === p.z) || ZONES[0];
+  const its = zoneItems(z);
+  const subs = [...new Set(its.map(i => i.sub).filter(Boolean))].sort((a, b) => its.filter(i => i.sub === b).length - its.filter(i => i.sub === a).length);
+  const f = p.sub || '전체';
+  const shown = f === '전체' ? its : its.filter(i => i.sub === f);
+  const hero = HERO_SLOTS[z.id];
+  const heroItems = shown.slice().sort((a, b) => (b.opens || 0) - (a.opens || 0)).slice(0, hero.slots.length);
+  const dark = z.id === 'cabinet';
+  return screenWrap(`${statusbar()}
+  <div class="nav" style="padding-left:12px">${backBtn()}<div class="col f1" style="margin-left:4px"><span class="t-h1" style="font-size:20px">${z.name}</span></div><span class="t-cap" style="font-size:12.5px">${its.length}장</span></div>
+  <div class="scroll">
+    <div style="position:relative;height:296px;background:${hero.bg};overflow:hidden">${hero.draw}
+      ${heroItems.map((it, k) => { const [x, y, w, r, hang] = hero.slots[k]; return `<button data-a="detail" data-id="${it.id}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;transform:rotate(${r}deg);transform-origin:top center;z-index:2">${hang ? `<span style="display:block;width:2px;height:8px;background:#6b645a;margin:0 auto"></span>` : ''}<span style="display:block;width:${w}px;height:${Math.round(w * 1.4)}px;border-radius:6px;overflow:hidden;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,${dark ? .5 : .2})"><img src="${src(it)}" style="width:100%;height:100%;object-fit:cover;object-position:top"></span></button>`; }).join('')}
+      ${!its.length ? `<p style="position:absolute;left:0;right:0;top:130px;text-align:center;font-size:13px;color:${dark ? '#fff' : 'var(--ink-2)'}">아직 비어 있어요</p>` : ''}
+    </div>
+    <div style="position:relative;margin-top:-22px;background:#fff;border-radius:22px 22px 0 0;padding:10px 20px 24px;min-height:420px;box-shadow:0 -4px 16px rgba(0,0,0,.06)">
+      <div class="grab" style="margin-bottom:14px"></div>
+      <div class="chips scrollx">${['전체', ...subs].map(s => `<button class="chip lg${s === f ? ' on' : ''}" data-a="zoneSubSel" data-k="${esc(s)}">${esc(s)}${s !== '전체' ? ' ' + its.filter(i => i.sub === s).length : ''}</button>`).join('')}</div>
+      <div class="grid3" style="margin-top:16px;gap:12px 8px">${shown.map(i => { const n = dday(i); return `<div class="cell" data-a="detail" data-id="${i.id}"><div class="shot" style="aspect-ratio:100/128;border-radius:10px"><img src="${src(i)}"></div><p class="ellipsis" style="font-size:12.5px;font-weight:700;margin-top:7px">${esc(i.title)}</p><p class="t-cap" style="font-size:11px;margin-top:1px">${n != null && n >= 0 ? ddLabel(n) : md(i.capturedAt)}</p></div>`; }).join('')}</div>
+    </div>
+  </div>`);
 };
 
 /* 2-3 확인이 필요해요 */
 SCREENS.review = (p) => {
   const list = needReview();
-  if (!list.length) return screenWrap(`${statusbar()}${nav(backBtn(), '<span class="t-h2">확인이 필요해요</span>')}<div class="scroll"><div class="body" style="align-items:center;padding-top:120px"><div style="width:64px;height:64px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)">${ic('check', 28, 2.2)}</div><p class="t-h2">모두 제자리를 찾았어요</p></div></div><div class="bottom"><button class="btn primary" data-a="tab" data-k="home">홈으로</button></div>`);
+  if (!list.length) return screenWrap(`${statusbar()}${nav(backBtn(), '<span class="t-h2">분류 확인</span>')}<div class="scroll"><div class="body" style="align-items:center;padding-top:120px"><div style="width:64px;height:64px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)">${ic('check', 28, 2.2)}</div><p class="t-h2">모두 정리했어요</p></div></div><div class="bottom"><button class="btn primary" data-a="tab" data-k="archive">관리로</button></div>`);
   const total = p.total || list.length;
   const idx = total - list.length + 1;
   const it = list[0];
@@ -242,12 +369,12 @@ SCREENS.review = (p) => {
   const simOn = p.simOn !== false;
   const chips = [sel, ...S.cats.filter(c => c !== sel)].slice(0, 5);
   return screenWrap(`${statusbar()}
-  <div class="nav" style="padding-left:12px">${backBtn()}<span class="t-h2 f1" style="margin-left:4px">확인이 필요해요</span><span style="font-size:13px;font-weight:500" class="ink3">${idx} / ${total}</span></div>
+  <div class="nav" style="padding-left:12px">${backBtn()}<span class="t-h2 f1" style="margin-left:4px">분류 확인</span><span style="font-size:13px;font-weight:500" class="ink3">${idx} / ${total}</span></div>
   <div class="scroll"><div class="body g16">
     <div class="row gap14" style="align-items:flex-start">
       <div data-a="detail" data-id="${it.id}">${shot(it, 120, 190, 12)}</div>
       <div class="col gap8 f1">
-        <span class="t-cap" style="font-weight:500">인식한 내용</span>
+        <span class="t-cap" style="font-weight:500">인식 결과</span>
         <span class="t-b">${esc(it.title)}</span>
         <span class="t-cap2">${esc(it.summary)}</span>
         <div class="dots">${(it.colors || []).slice(0, 4).map(c => `<i class="dot" style="background:${c}"></i>`).join('')}</div>
@@ -255,15 +382,15 @@ SCREENS.review = (p) => {
         ${it.error ? `<span class="t-cap acc">${esc(it.error)}</span>` : ''}
       </div>
     </div>
-    <p class="t-sec">어디로 보낼까요?</p>
+    <p class="t-sec">어디에 둘까요?</p>
     <div class="chips">${chips.map(c => `<button class="chip${c === sel ? ' on' : ''}" data-a="revSel" data-k="${esc(c)}">${esc(c.replace('·', ' · ').replace('  ', ' '))}</button>`).join('')}<button class="chip" data-a="newCat">+ 새 관심사</button></div>
-    ${sim.length ? `<div class="card col gap10"><button class="row gap10" data-a="revSim"><span class="check${simOn ? '' : ' off'}">${simOn ? ic('check', 14, 3) : ''}</span><span style="font-size:13.5px;font-weight:500;text-align:left" class="f1">비슷한 캡처 ${sim.length}장도 함께 옮기기</span></button>
+    ${sim.length ? `<div class="card col gap10"><button class="row gap10" data-a="revSim"><span class="check${simOn ? '' : ' off'}">${simOn ? ic('check', 14, 3) : ''}</span><span style="font-size:13.5px;font-weight:500;text-align:left" class="f1">비슷한 ${sim.length}장도 함께</span></button>
       <div class="row gap6">${sim.map(o => shot(o, 44, 58, 6)).join('')}</div></div>` : ''}
-    <div class="row gap8"><span class="acc">${ic('sun', 16, 2)}</span><span class="t-cap2">고르면 다음부터 ${esc(it.sub || it.title)} 캡처는 ${esc(catShort(sel))}로 바로 보내요</span></div>
+    <div class="row gap8"><span class="acc">${ic('sun', 16, 2)}</span><span class="t-cap2">다음부터 ${esc(it.sub || it.title)}은 자동 분류</span></div>
   </div></div>
   <div class="bottom" style="padding-bottom:calc(30px + var(--sab))">
-    <button class="btn primary" data-a="revSend" data-id="${it.id}">${esc(catShort(sel))}로 보내기</button>
-    <button class="btn sub" data-a="revSkip" data-id="${it.id}">건너뛰기 · 나중에 다시 볼게요</button>
+    <button class="btn primary" data-a="revSend" data-id="${it.id}">${esc(zoneOf(sel).name)}에 두기</button>
+    <button class="btn sub" data-a="revSkip" data-id="${it.id}">나중에</button>
   </div>`);
 };
 
@@ -362,15 +489,15 @@ SCREENS.today = (p) => {
   const d = new Date(it.capturedAt);
   return screenWrap(`${statusbar()}<div class="nav" style="padding-left:12px">${backBtn('back', 'x')}<span class="t-cap" style="font-size:13px;font-weight:500">${i + 1} / ${picks.length}</span></div>
   <div class="scroll"><div class="body g16">
-    <div class="col gap4"><p class="t-h1">오늘의 한 장</p><p class="t-cap2">${agoTxt}, ${esc(it.cat)}에 저장했어요</p></div>
+    <div class="col gap4"><p class="t-h1">오늘의 한 장</p><p class="t-cap2">${agoTxt} · ${esc(zoneOf(it.cat).name)}</p></div>
     <div class="swipe card line" id="swipeCard" style="padding:12px;border-radius:18px;box-shadow:0 4px 18px rgba(0,0,0,.06)">
       <div class="shot" style="width:100%;height:358px;border-radius:12px"><img src="${src(it)}"></div>
       <p class="t-sec" style="margin-top:14px">${esc(it.title)}</p>
       <div class="row gap6" style="margin-top:10px;flex-wrap:wrap">${(it.tags && it.tags.length ? it.tags : (it.kw || []).map(k => '#' + k)).slice(0, 3).map(t => `<span class="tag" style="font-weight:700">${esc(t.startsWith('#') ? t : '#' + t)}</span>`).join('')}</div>
-      <p class="t-cap" style="margin-top:12px;font-size:11.5px">${d.getFullYear()}년 ${md(it.capturedAt)} 캡처 · 그 뒤로 ${it.opens || 0}번 열어봤어요</p>
+      <p class="t-cap" style="margin-top:12px;font-size:11.5px">${d.getFullYear()}년 ${md(it.capturedAt)} 캡처 · ${it.opens || 0}번 봄</p>
     </div>
   </div></div>
-  <div class="bottom" style="padding-bottom:calc(24px + var(--sab))"><div class="row gap10"><button class="btn sub" data-a="todayToss" data-id="${it.id}">버리기</button><button class="btn accent" data-a="todayKeep" data-id="${it.id}">킵하기</button></div><p class="t-cap" style="text-align:center;font-size:11.5px;margin-top:6px">옆으로 넘기면 다음 장</p></div>`);
+  <div class="bottom" style="padding-bottom:calc(24px + var(--sab))"><div class="row gap10"><button class="btn sub" data-a="todayToss" data-id="${it.id}">버리기</button><button class="btn accent" data-a="todayKeep" data-id="${it.id}">킵하기</button></div><p class="t-cap" style="text-align:center;font-size:11.5px;margin-top:6px">넘기면 다음 장</p></div>`);
 };
 AFTER.today = () => swipeable('#swipeCard', (dir) => { const c = cur(); c.p.i = (c.p.i || 0) + 1; render(true); });
 
@@ -429,7 +556,7 @@ SCREENS.search = (p) => {
     const clues = Object.entries(f).filter(([, v]) => v);
     return screenWrap(`${statusbar()}<div class="scroll"><div class="body g14" style="padding-top:8px">${searchBar}
       ${clues.length ? `<div class="chips scrollx">${clues.map(([k, v]) => `<button class="chip on" data-a="clue" data-k="${k}" data-v="${esc(v)}">${k === 'color' ? `<i class="dot" style="width:12px;height:12px;background:${v}"></i> 색` : esc(v)} ${ic('x', 12, 2.4)}</button>`).join('')}</div>` : ''}
-      <p class="t-cap">${res.length}장 찾았어요</p>
+      <p class="t-cap">${res.length}장</p>
       <div class="masonry">${res.map(i => `<div class="m" data-a="found" data-id="${i.id}" style="border-radius:10px"><img src="${src(i)}" style="max-height:300px;object-fit:cover;object-position:top"></div>`).join('')}</div>
       ${!res.length ? '<p class="t-body" style="text-align:center;padding:40px 0">단서를 하나 빼 볼까요?</p>' : ''}
     </div></div>${tabbar('search')}`);
@@ -504,7 +631,7 @@ SCREENS.detail = (p) => {
     ${found ? `<div class="card" style="padding:14px 16px"><p class="t-cap" style="font-size:12px">화면 속 글자</p><p style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--ink-2)">${mark((it.ocr || '').slice(0, 160)) || '<span class="ink3">읽은 글자가 없어요</span>'}</p></div>
       <p class="t-sec">같은 날 캡처</p><div class="grid4">${sameDayFill.map(i => `<div class="shot" style="width:100%;aspect-ratio:74/90;border-radius:6px" data-a="detail" data-id="${i.id}"><img src="${src(i)}"></div>`).join('')}</div>`
       : `<button class="row gap10" style="height:44px;border-radius:12px;background:var(--surface);padding:0 16px;text-align:left" data-a="memo" data-id="${it.id}"><span class="ink2">${ic('pencil', 16, 2)}</span><span style="font-size:13px;${it.memo ? 'font-weight:500' : 'color:var(--ink-3)'}">${esc(it.memo || '메모 남기기')}</span></button>
-      <div class="row gap8 ink3" style="font-size:12.5px">${ic('send', 16, 2)}<span>공유 기록 · ${last ? `${md(last.at)} ${esc(last.to ? last.to + '에게 ' : '')}${esc(last.app)}로 보냈어요` : '아직 보낸 적 없어요'}</span></div>`}
+      <div class="row gap8 ink3" style="font-size:12.5px">${ic('send', 16, 2)}<span>공유 기록 · ${last ? `${md(last.at)} ${esc(last.to ? last.to + ' · ' : '')}${esc(last.app)}` : '없음어요'}</span></div>`}
   </div></div>`);
 };
 AFTER.detail = (p) => { const it = byId(p.id); if (it && !p._counted) { p._counted = true; it.opens = (it.opens || 0) + 1; it.lastOpened = Date.now(); save(); } };
@@ -518,12 +645,12 @@ SCREENS.calSuggest = (p) => {
   return screenWrap(`<div style="position:absolute;inset:0;background:#1c1c1e"><img src="${src(it)}" style="width:100%;height:70%;object-fit:cover;object-position:top;opacity:.9"></div>
   <div style="position:relative;z-index:1">${statusbar(true)}</div>
   <div class="sheet" style="animation:none;padding-top:10px"><div class="grab"></div>
-    <div class="row gap12">${shot(it, 40, 52, 6)}<div class="col gap2 f1"><span class="acc" style="font-size:12px;font-weight:500">이 캡처에서 기한을 찾았어요</span><span class="t-h2" style="font-size:17px">${esc(it.deadline.label || it.title)}</span><span class="t-cap2" style="font-size:12px">${mdw(parseYmd(it.deadline.date))} ${it.deadline.time ? (it.deadline.time === '23:59' ? '23:59까지' : ampm(it.deadline.time)) : ''} · ${ddLabel(n)}</span></div></div>
-    <p class="t-b" style="margin-top:20px">언제 알려드릴까요?</p>
+    <div class="row gap12">${shot(it, 40, 52, 6)}<div class="col gap2 f1"><span class="acc" style="font-size:12px;font-weight:500">기한 발견</span><span class="t-h2" style="font-size:17px">${esc(it.deadline.label || it.title)}</span><span class="t-cap2" style="font-size:12px">${mdw(parseYmd(it.deadline.date))} ${it.deadline.time ? (it.deadline.time === '23:59' ? '23:59까지' : ampm(it.deadline.time)) : ''} · ${ddLabel(n)}</span></div></div>
+    <p class="t-b" style="margin-top:20px">알림</p>
     <div class="chips" style="margin-top:10px">${['당일 아침 9시', '하루 전', '1시간 전'].map(r => `<button class="chip lg${rem.includes(r) ? ' on' : ''}" data-a="remSel" data-k="${r}">${r}</button>`).join('')}</div>
     <div class="card col" style="margin-top:16px;gap:14px">
-      <button class="between" style="text-align:left" data-a="calTog" data-k="autoDone"><div class="col gap2"><span style="font-size:13px;font-weight:500">기한이 지나면 '다 쓴 것'으로</span><span class="t-cap" style="font-size:11px">보관함에서 한 번에 비울 수 있어요</span></div><span class="toggle${t1 ? ' on' : ''}"></span></button>
-      <button class="between" style="text-align:left" data-a="calTog" data-k="device"><div class="col gap2"><span style="font-size:13px;font-weight:500">기기 캘린더에도 추가</span><span class="t-cap" style="font-size:11px">iOS 캘린더 · Google 캘린더</span></div><span class="toggle${t2 ? ' on' : ''}"></span></button>
+      <button class="between" style="text-align:left" data-a="calTog" data-k="autoDone"><div class="col gap2"><span style="font-size:13px;font-weight:500">기한 지나면 '다 쓴 것'으로</span></div><span class="toggle${t1 ? ' on' : ''}"></span></button>
+      <button class="between" style="text-align:left" data-a="calTog" data-k="device"><div class="col gap2"><span style="font-size:13px;font-weight:500">기기 캘린더에도 추가</span></div><span class="toggle${t2 ? ' on' : ''}"></span></button>
     </div>
     <div class="row gap8" style="margin-top:16px"><button class="btn sub" style="flex:0 0 107px" data-a="back">나중에</button><button class="btn accent" data-a="calSave" data-id="${it.id}">캘박하기</button></div>
   </div>`, '');
@@ -552,7 +679,7 @@ SCREENS.calendar = (p) => {
   return screenWrap(`${statusbar()}<div class="scroll"><div class="body g16">
     <p class="t-h1">캘린더</p>
     <div class="seg"><button class="${mode === 'dl' ? 'on' : ''}" data-a="calMode" data-k="dl">기한</button><button class="${mode === 'cap' ? 'on' : ''}" data-a="calMode" data-k="cap">캡처한 날</button></div>
-    ${mode === 'dl' && upcoming.length ? `<div class="row gap8" style="overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none">${upcoming.map((i, k) => `<button class="row gap8" style="flex:none;padding:8px 10px;border-radius:12px;background:${k === 0 ? 'var(--accent-soft)' : 'var(--surface)'}" data-a="coupon" data-id="${i.id}">${shot(i, 26, 34, 4)}<div class="col" style="text-align:left"><span style="font-size:10.5px;font-weight:700" class="${k === 0 ? 'acc' : ''}">${ddLabel(dday(i))}</span><span style="font-size:12px;font-weight:500">${esc((i.deadline.label || i.title).slice(0, 6))}</span></div></button>`).join('')}</div>` : ''}
+    ${mode === 'dl' && upcoming.length ? `<p class="t-sec" style="margin-bottom:-6px">다가오는 일정</p><div class="row gap8" style="overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none">${upcoming.map((i, k) => `<button class="row gap8" style="flex:none;padding:8px 10px;border-radius:12px;background:${k === 0 ? 'var(--accent-soft)' : 'var(--surface)'}" data-a="coupon" data-id="${i.id}">${shot(i, 26, 34, 4)}<div class="col" style="text-align:left"><span style="font-size:10.5px;font-weight:700" class="${k === 0 ? 'acc' : ''}">${ddLabel(dday(i))}</span><span style="font-size:12px;font-weight:500">${esc((i.deadline.label || i.title).slice(0, 6))}</span></div></button>`).join('')}</div>` : ''}
     <div class="between"><p class="t-sec" style="font-size:16px">${y}년 ${m + 1}월</p><div class="row gap12"><button data-a="calOff" data-k="-1" class="ink2">${ic('left', 20, 2)}</button><button data-a="calOff" data-k="1">${ic('right', 20, 2)}</button></div></div>
     <div><div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11.5px;color:var(--ink-3);margin-bottom:6px">${WD.map((w, k) => `<span style="${k === 0 ? 'color:var(--accent)' : ''}">${w}</span>`).join('')}</div>
     <div style="display:grid;grid-template-columns:repeat(7,1fr)">${cells}</div></div>
@@ -580,43 +707,46 @@ SCREENS.coupon = (p) => {
   <div class="scroll"><div class="body g16">
     ${it.deadline ? `<div class="row gap8" style="background:var(--accent-soft);border-radius:12px;padding:10px 12px"><span class="pill solid">${ddLabel(n)}</span><span class="t-b" style="font-size:13px">${n === 0 ? '오늘' : mdw(parseYmd(it.deadline.date))} ${it.deadline.time || ''}${it.deadline.time === '23:59' || !it.deadline.time ? '까지' : ''} · ${esc(it.deadline.label || it.title)}</span></div>` : ''}
     <div style="height:376px;border-radius:16px;background:var(--surface);display:flex;justify-content:center;overflow:hidden;filter:brightness(1.04)"><img src="${src(it)}" style="height:100%;width:auto"></div>
-    <div class="row gap6 ink3" style="font-size:12px">${ic('sun', 16, 2)}<span>보여주기 쉽게 화면 밝기를 올렸어요</span></div>
+    <div class="row gap6 ink3" style="font-size:12px">${ic('sun', 16, 2)}<span>화면 밝기 최대</span></div>
   </div></div>
   <div class="bottom" style="padding-bottom:calc(30px + var(--sab))"><button class="btn primary" data-a="couponDone" data-id="${it.id}">다 썼어요</button><button class="btn sub" data-a="postpone" data-id="${it.id}">하루 미루기</button></div>`);
 };
 
-/* 6-1 보관함 */
+/* 관리 탭 */
 function cleanGroups() {
-  const L = live().filter(i => i.status !== 'kept');
+  const L = live().filter(i => i.status !== 'kept' && i.status !== 'done');
   const shared = L.filter(i => (i.shared || []).length && (i.lastOpened || 0) <= Math.max(...i.shared.map(s => s.at)) + 60000);
-  const expired = L.filter(i => i.deadline && dday(i) < 0);
-  const old = L.filter(i => (Date.now() - (i.lastOpened || i.capturedAt)) > 90 * DAY && !shared.includes(i) && !expired.includes(i));
+  const expired = L.filter(i => i.deadline && dday(i) < 0 && !shared.includes(i));
+  const old = L.filter(i => (Date.now() - (i.lastOpened || i.capturedAt)) > 30 * DAY && !shared.includes(i) && !expired.includes(i));
   return { shared, expired, old };
 }
 SCREENS.archive = () => {
   const L = live();
-  const soon = L.filter(i => i.deadline && dday(i) >= 0 && i.status !== 'done').length;
-  const kept = L.filter(i => i.status === 'kept').length;
-  const done = L.filter(i => i.status === 'done').length;
+  const soonL = L.filter(i => i.deadline && dday(i) >= 0 && i.status !== 'done');
+  const keptL = L.filter(i => i.status === 'kept');
+  const doneL = L.filter(i => i.status === 'done');
+  const rv = needReview();
   const g = cleanGroups(); const tot = g.shared.length + g.expired.length + g.old.length;
-  const thumbs = [...g.shared, ...g.expired, ...g.old].slice(0, 4);
-  const ask = L.filter(i => !(i.shared || []).length && (i.screen === '대화' || i.screen === '기사') && !i.askDismissed).sort((a, b) => b.capturedAt - a.capturedAt)[0];
-  const stat = (n, l, k, accent) => `<button class="col" style="flex:1;border-radius:14px;padding:12px 14px;text-align:left;background:${accent ? 'var(--accent-soft)' : 'var(--surface)'}" data-a="statList" data-k="${k}"><span style="font-size:20px;font-weight:700;line-height:1.45" class="${accent ? 'acc' : ''}">${n}</span><span class="t-cap2" style="font-size:11.5px">${l}</span></button>`;
-  const row = (l, s, n, k) => `<button class="row gap8" style="padding:7px 0;text-align:left" data-a="pickDel" data-k="${k}"><div class="col f1"><span class="t-b" style="font-size:13.5px">${l}</span><span class="t-cap" style="font-size:11px">${s}</span></div><span style="font-size:13px;font-weight:700">${n}장</span><span class="ink3">${ic('right', 16, 2)}</span></button>`;
+  const thumbs = [...g.shared, ...g.expired, ...g.old].slice(0, 5);
+  const ask = L.filter(i => !(i.shared || []).length && (i.screen === '대화' || i.screen === '기사') && !i.askDismissed && i.status === 'active').sort((a, b) => b.capturedAt - a.capturedAt)[0];
+  const stat = (list, l, k, accent) => `<button class="col" style="flex:none;width:136px;height:158px;border-radius:18px;padding:14px;text-align:left;background:${accent ? 'var(--accent-soft)' : 'var(--surface)'};gap:10px" data-a="statList" data-k="${k}">
+    <div class="between" style="width:100%"><span style="font-size:13px;font-weight:700" class="${accent ? 'acc' : 'ink2'}">${l}</span><span style="font-size:13px;font-weight:700">${list.length}</span></div>
+    <div class="row" style="gap:0;margin-top:auto">${list.slice(0, 3).map((i, n) => `<div style="margin-left:${n ? -14 : 0}px;transform:rotate(${[-4, 2, 6][n]}deg)">${shot(i, 44, 60, 6, 'style="border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.1)"')}</div>`).join('') || '<span class="t-cap" style="font-size:11.5px">비어 있어요</span>'}</div></button>`;
+  const row = (l, s, n, k) => `<button class="row gap8" style="padding:8px 0;text-align:left" data-a="pickDel" data-k="${k}"><div class="col f1"><span class="t-b" style="font-size:14px">${l}</span><span class="t-cap" style="font-size:11.5px">${s}</span></div><span style="font-size:14px;font-weight:700">${n}장</span><span class="ink3">${ic('right', 16, 2)}</span></button>`;
   return screenWrap(`${statusbar()}<div class="scroll"><div class="body g16">
-    <p class="t-h1">보관함</p>
-    <div class="row gap8">${stat(soon, '곧 쓸 것', 'soon', true)}${stat(kept, '간직', 'kept')}${stat(done, '다 쓴 것', 'done')}</div>
-    <div class="card line col" style="padding:16px 14px 14px;gap:10px">
-      <p class="t-h2" style="font-size:16px">${tot}장은 비워도 될 것 같아요</p>
-      <div class="row" style="gap:0;margin:2px 0 4px">${thumbs.map((i, k) => `<div style="margin-left:${k ? -6 : 0}px">${shot(i, 34, 46, 4, 'style="border:1.5px solid #fff"')}</div>`).join('')}</div>
-      ${row('공유 완료', '보낸 뒤 다시 안 열어봤어요', g.shared.length, 'shared')}
-      ${row('기한 지남', '쿠폰·예약 날짜가 지났어요', g.expired.length, 'expired')}
-      ${row('오래 안 봄', '90일 넘게 안 열어봤어요', g.old.length, 'old')}
-      <div class="row gap8" style="margin-top:4px"><button class="btn sub" data-a="oneByOne">한 장씩 보기</button><button class="btn primary" data-a="pickDel" data-k="all">골라서 비우기</button></div>
-    </div>
-    ${ask ? `<div class="card col gap12" style="padding:14px 16px">
-      <div class="row gap12">${shot(ask, 36, 48, 4)}<div class="col f1 gap2"><span class="t-b">이거 보냈어요?</span><span class="t-cap2" style="font-size:11.5px">${md(ask.capturedAt)} 캡처 직후 카카오톡이 열렸어요</span></div></div>
-      <div class="row gap8"><button class="chip lg on" data-a="askYes" data-id="${ask.id}">보냈어요 · ${CONTACTS[0].n}</button><button class="chip lg" style="background:none" data-a="askOther" data-id="${ask.id}">다른 사람</button><button class="chip lg" style="background:none" data-a="askNo" data-id="${ask.id}">아니요</button></div>
+    <p class="t-h1" style="font-size:22px">관리</p>
+    <div class="row gap8" style="overflow-x:auto;margin:0 -20px;padding:0 20px;scrollbar-width:none">${stat(soonL, '곧 쓸 것', 'soon', true)}${stat(keptL, '간직', 'kept')}${stat(doneL, '다 쓴 것', 'done')}</div>
+    ${rv.length ? `<div class="card row gap12" style="padding:12px 14px">${shot(rv[0], 36, 48, 6)}<div class="col f1 gap2"><span class="t-b">분류 확인 ${rv.length}장</span><span class="t-cap" style="font-size:11.5px">AI가 헷갈린 캡처</span></div><button class="chip on" data-a="go" data-k="review">확인</button></div>` : ''}
+  </div>
+  <div style="height:8px;background:var(--surface)"></div>
+  <div class="body g14" style="padding-top:20px">
+    <div class="between"><p class="t-h2" style="font-size:17px">정리 제안</p><span class="acc" style="font-size:14px;font-weight:700">${tot}장</span></div>
+    ${thumbs.length ? `<div class="row" style="gap:0">${thumbs.map((i, k) => `<div style="margin-left:${k ? -10 : 0}px;z-index:${10 - k}">${shot(i, 56, 76, 8, 'style="border:2px solid #fff"')}</div>`).join('')}</div>` : ''}
+    <div class="col">${row('공유 완료', '보낸 뒤 안 봄', g.shared.length, 'shared')}${row('기한 지남', '쿠폰·예약 날짜 지남', g.expired.length, 'expired')}${row('오래 안 봄', '한 달 넘게 안 봄', g.old.length, 'old')}</div>
+    <div class="row gap8"><button class="btn sub" data-a="oneByOne">한 장씩 보기</button><button class="btn primary" data-a="pickDel" data-k="all">골라서 정리</button></div>
+    ${ask ? `<div class="card col gap12" style="padding:14px 16px;margin-top:6px">
+      <div class="row gap12">${shot(ask, 36, 48, 4)}<div class="col f1 gap2"><span class="t-b">이거 보냈어요?</span><span class="t-cap2" style="font-size:11.5px">캡처 직후 카카오톡 열림</span></div></div>
+      <div class="row gap8"><button class="chip lg on" data-a="askYes" data-id="${ask.id}">${CONTACTS[0].n}에게 보냄</button><button class="chip lg" style="background:none" data-a="askOther" data-id="${ask.id}">다른 사람</button><button class="chip lg" style="background:none" data-a="askNo" data-id="${ask.id}">아니요</button></div>
     </div>` : ''}
   </div></div>${tabbar('archive')}`);
 };
@@ -640,13 +770,13 @@ SCREENS.oneByOne = (p) => {
   <div class="scroll"><div class="body" style="gap:22px;padding-top:12px">
     <div class="swipe card line" id="swipeCard" style="padding:0;border-radius:18px;overflow:hidden;box-shadow:0 6px 22px rgba(0,0,0,.08);border:0">
       <div style="height:410px;overflow:hidden;background:var(--surface)"><img src="${src(it)}" style="width:100%"></div>
-      <div style="padding:14px 14px 16px"><p class="t-sec">${esc(it.title)}</p><p class="t-cap" style="font-size:11.5px;margin-top:6px">${md(it.capturedAt)} 캡처 · ${esc(it.cat)} · ${never ? '그 뒤로 열어본 적 없어요' : `마지막으로 ${md(it.lastOpened)}에 열었어요`}</p></div>
+      <div style="padding:14px 14px 16px"><p class="t-sec">${esc(it.title)}</p><p class="t-cap" style="font-size:11.5px;margin-top:6px">${md(it.capturedAt)} 캡처 · ${esc(zoneOf(it.cat).name)} · ${never ? '안 열어봄' : `마지막 ${md(it.lastOpened)}`}</p></div>
     </div>
     <div class="row" style="justify-content:center;gap:44px">
-      <button class="col" style="align-items:center;gap:8px;font-size:12px;font-weight:500" data-a="obDel"><span class="round-btn" style="background:#fff">${ic('trash', 22, 1.8)}</span>비우기</button>
+      <button class="col" style="align-items:center;gap:8px;font-size:12px;font-weight:500" data-a="obDel"><span class="round-btn" style="background:#fff">${ic('trash', 22, 1.8)}</span>정리</button>
       <button class="col" style="align-items:center;gap:8px;font-size:12px;font-weight:500" data-a="obKeep"><span class="round-btn" style="background:var(--accent);color:#fff">${ic('heart', 22, 2)}</span>간직</button>
     </div>
-    <p class="t-cap" style="text-align:center;font-size:11px;margin-top:-8px">← 밀면 비우기 · 간직 →</p>
+    <p class="t-cap" style="text-align:center;font-size:11px;margin-top:-8px">← 정리 · 간직 →</p>
   </div></div>`);
 };
 AFTER.oneByOne = () => swipeable('#swipeCard', (dir) => act(dir < 0 ? 'obDel' : 'obKeep', {}));
@@ -662,7 +792,7 @@ SCREENS.pickDel = (p) => {
     <span class="acc" style="font-size:13px;font-weight:700">${sel.length}장 선택됨</span>
     <div class="grid3" style="gap:8px">${its.map(i => { const on = sel.includes(i.id); return `<button class="shot${on ? ' sel' : ''}" style="width:100%;aspect-ratio:100/134;border-radius:10px" data-a="pdSel" data-id="${i.id}"><img src="${src(i)}"><span class="selmark${on ? '' : ' off'}">${on ? ic('check', 12, 3.2) : ''}</span></button>`; }).join('')}</div>
   </div></div>
-  <div class="bottom" style="border-top:1px solid var(--line);padding-top:12px"><button class="btn primary" data-a="pdGo" ${sel.length ? '' : 'disabled style="opacity:.4"'}>${sel.length}장 비우기</button></div>`);
+  <div class="bottom" style="border-top:1px solid var(--line);padding-top:12px"><button class="btn primary" data-a="pdGo" ${sel.length ? '' : 'disabled style="opacity:.4"'}>${sel.length}장 정리</button></div>`);
 };
 
 /* 6-4 정리 완료 */
@@ -672,11 +802,11 @@ SCREENS.cleared = (p) => {
   const t = p.tally || {};
   return screenWrap(`${statusbar()}<div class="scroll"><div class="body" style="align-items:center;text-align:center;padding-top:96px;gap:0">
     <div style="width:64px;height:64px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center">${ic('check', 28, 2.2)}</div>
-    <p class="t-h0" style="margin-top:28px">${n}장 비웠어요</p>
-    <p class="t-body" style="font-size:12.5px;margin-top:14px;line-height:1.6">사진 앱 용량 ${sizeTxt}를 확보했어요.<br>'최근 삭제된 항목'에 30일 동안 남아 있어요.</p>
+    <p class="t-h0" style="margin-top:28px">${n}장 정리 완료</p>
+    <p class="t-body" style="font-size:12.5px;margin-top:14px;line-height:1.6">${sizeTxt} 확보<br>'최근 삭제된 항목'에 30일 보관</p>
     <div class="card col" style="width:100%;margin-top:28px;gap:12px;padding:16px">${[['공유 완료', t.shared], ['기한 지남', t.expired], ['오래 안 봄', t.old], ['간직으로 옮김', t.kept]].filter(x => x[1]).map(([a, b]) => `<div class="between" style="font-size:12.5px"><span class="ink2">${a}</span><span style="font-weight:700">${b}장</span></div>`).join('') || `<div class="between" style="font-size:12.5px"><span class="ink2">비운 캡처</span><span style="font-weight:700">${n}장</span></div>`}</div>
   </div></div>
-  <div class="bottom" style="padding-bottom:calc(30px + var(--sab))"><button class="btn primary" data-a="tab" data-k="archive">보관함으로</button><button class="btn sub" data-a="undoClear">되돌리기</button></div>`);
+  <div class="bottom" style="padding-bottom:calc(30px + var(--sab))"><button class="btn primary" data-a="tab" data-k="archive">관리로</button><button class="btn sub" data-a="undoClear">되돌리기</button></div>`);
 };
 
 /* 1-3 Android · 캡처 직후 알림 / 1-4 iOS · 공유 시트 (시연용) */
@@ -686,7 +816,7 @@ SCREENS.android = (p) => {
   <span style="position:absolute;left:20px;top:56px;background:var(--ink);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;z-index:2">Android</span>
   <button style="position:absolute;right:16px;top:52px;z-index:2;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center" data-a="back">${ic('x', 18, 2)}</button>
   <div style="position:absolute;left:14px;right:14px;bottom:calc(64px + var(--sab));z-index:2;background:rgba(18,18,20,.95);color:#fff;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:12px">
-    ${it && !it.pending ? `${shot(it, 36, 46, 6)}<div class="col f1 gap2"><span style="font-size:13px;font-weight:700">${esc(it.cat)} › ${esc(it.sub)}으로 정리했어요</span><span style="font-size:11.5px;opacity:.7">비슷한 캡처 ${Math.max(0, live().filter(i => i.sub === it.sub).length - 1)}장과 같은 묶음</span></div><button style="color:#ff6b3d;font-size:13px;font-weight:700" data-a="move" data-id="${it.id}">바꾸기</button>` : `<span class="spin"></span><span style="font-size:13px">캡처를 읽고 있어요…</span>`}
+    ${it && !it.pending ? `${shot(it, 36, 46, 6)}<div class="col f1 gap2"><span style="font-size:13px;font-weight:700">${esc(zoneOf(it.cat).name)} › ${esc(it.sub)}</span><span style="font-size:11.5px;opacity:.7">비슷한 캡처 ${Math.max(0, live().filter(i => i.sub === it.sub).length - 1)}장과 같은 묶음</span></div><button style="color:#ff6b3d;font-size:13px;font-weight:700" data-a="move" data-id="${it.id}">바꾸기</button>` : `<span class="spin"></span><span style="font-size:13px">읽는 중…</span>`}
   </div>`);
 };
 SCREENS.iosShare = (p) => {
@@ -697,10 +827,10 @@ SCREENS.iosShare = (p) => {
   <span style="position:absolute;left:20px;top:56px;background:var(--ink);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;z-index:2">iOS</span>
   <div class="sheet" style="animation:up .3s;padding:10px 16px calc(20px + var(--sab))"><div class="grab"></div>
     <div class="between" style="padding:4px 4px 12px"><span class="t-logo" style="font-size:17px">CUE!</span><button style="font-size:14px;font-weight:700" data-a="tab" data-k="home">완료</button></div>
-    ${ready ? `<div class="card row gap12" style="padding:10px 14px">${shot(it, 40, 52, 6)}<div class="col f1 gap2"><span style="font-size:13px;font-weight:700">${esc(it.cat)} › ${esc(it.sub)}</span><span class="t-cap2" style="font-size:11.5px">로 정리했어요 · 비슷한 캡처 ${Math.max(0, live().filter(i => i.sub === it.sub).length - 1)}장</span></div><button class="acc" style="font-size:13px;font-weight:700" data-a="move" data-id="${it.id}">바꾸기</button></div>
-    ${it.deadline ? `<div class="card soft col gap10" style="margin-top:10px;padding:14px"><span class="acc" style="font-size:11.5px;font-weight:500">이 캡처에서 날짜를 찾았어요</span><span class="t-b">${mdw(parseYmd(it.deadline.date))}${it.deadline.time ? ' ' + it.deadline.time : ''} · ${esc(it.deadline.label || it.title)}</span><div class="row gap8"><button class="btn" style="background:#fff;height:44px" data-a="tab" data-k="home">나중에</button><button class="btn accent" style="height:44px" data-a="calSuggest" data-id="${it.id}">캘박하기</button></div></div>` : ''}`
-      : `<div class="card row gap12" style="padding:16px 14px"><span class="spin"></span><span style="font-size:13px" class="ink2">캡처를 읽고 있어요…</span></div>`}
-    <p class="t-cap" style="font-size:11px;margin:14px 4px 0">공유하지 않은 캡처는 다음에 앱을 열 때 알아서 정리돼요</p>
+    ${ready ? `<div class="card row gap12" style="padding:10px 14px">${shot(it, 40, 52, 6)}<div class="col f1 gap2"><span style="font-size:13px;font-weight:700">${esc(zoneOf(it.cat).name)} › ${esc(it.sub)}</span><span class="t-cap2" style="font-size:11.5px">정리 완료 · 비슷한 ${Math.max(0, live().filter(i => i.sub === it.sub).length - 1)}장</span></div><button class="acc" style="font-size:13px;font-weight:700" data-a="move" data-id="${it.id}">바꾸기</button></div>
+    ${it.deadline ? `<div class="card soft col gap10" style="margin-top:10px;padding:14px"><span class="acc" style="font-size:11.5px;font-weight:500">날짜 발견</span><span class="t-b">${mdw(parseYmd(it.deadline.date))}${it.deadline.time ? ' ' + it.deadline.time : ''} · ${esc(it.deadline.label || it.title)}</span><div class="row gap8"><button class="btn" style="background:#fff;height:44px" data-a="tab" data-k="home">나중에</button><button class="btn accent" style="height:44px" data-a="calSuggest" data-id="${it.id}">캘박하기</button></div></div>` : ''}`
+      : `<div class="card row gap12" style="padding:16px 14px"><span class="spin"></span><span style="font-size:13px" class="ink2">읽는 중…</span></div>`}
+    <p class="t-cap" style="font-size:11px;margin:14px 4px 0">나머지 캡처는 앱을 열 때 정리돼요</p>
   </div>`);
 };
 
@@ -708,8 +838,8 @@ SCREENS.iosShare = (p) => {
 SCREENS.settings = () => {
   const s = CueAI.settings(); const prov = s.provider || 'gemini';
   const key = prov === 'openai' ? (s.openaiKey || '') : (s.geminiKey || '');
-  const scen = [['1-1 온보딩부터 다시', 'restartOnb'], ['1-3 Android 캡처 직후 알림 (사진 1장 고르기)', 'demoAndroid'], ['1-4 iOS 공유 시트 (사진 1장 고르기)', 'demoIos'], ['2-3 확인이 필요해요', 'go:review'], ['3-3 오늘의 한 장', 'go:today'], ['3-4 월간 취향 리포트', 'go:report'], ['5-3 잠금화면 알림', 'go:lock'], ['6-2 한 장씩 보기', 'oneByOne']];
-  return screenWrap(`${statusbar()}<div class="nav" style="padding-left:12px">${backBtn()}<span class="t-h2 f1" style="margin-left:4px">MY</span></div>
+  const scen = [['1-1 온보딩부터 다시', 'restartOnb'], ['1-3 Android 캡처 직후 알림 (사진 1장 고르기)', 'demoAndroid'], ['1-4 iOS 공유 시트 (사진 1장 고르기)', 'demoIos'], ['분류 확인', 'go:review'], ['3-3 오늘의 한 장', 'go:today'], ['3-4 월간 취향 리포트', 'go:report'], ['5-3 잠금화면 알림', 'go:lock'], ['정리 · 한 장씩 보기', 'oneByOne']];
+  return screenWrap(`${statusbar()}<div class="nav" style="padding-left:12px">${backBtn()}<span class="t-h2 f1" style="margin-left:4px">설정</span></div>
   <div class="scroll"><div class="body" style="gap:22px">
     <div class="col gap10"><p class="t-sec">새 캡처 가져오기</p><button class="btn primary" data-a="upload">사진 고르기 (여러 장)</button></div>
     <div class="field"><label>이름 (홈 인사말)</label><input class="input" id="setName" value="${esc(S.name)}"></div>
@@ -741,9 +871,9 @@ function afterShareSheet(it, app, to) {
   const now = Date.now();
   ui.sheet = () => `<div class="grab"></div>
     <div class="row gap12"><span style="width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center">${ic('send', 18, 2)}</span><div class="col"><span class="t-h2">${esc(app)}${/[가-힣]$/.test(app) && /[톡지일]$/.test(app) ? '으로' : '로'} 보냈어요</span><span class="t-cap2" style="font-size:11.5px">${md(now)} ${timeOf(now)} · 공유 기록에 남겼어요</span></div></div>
-    <p class="t-b" style="margin-top:20px">누구에게 보냈어요? <span class="ink3" style="font-weight:500">(선택)</span></p>
+    <p class="t-b" style="margin-top:20px">받는 사람 <span class="ink3" style="font-weight:500">(선택)</span></p>
     <div class="chips" style="margin-top:10px">${CONTACTS.map(c => `<button class="chip lg${st.to === c.n ? ' on' : ''}" data-a="asTo" data-k="${c.n}">${c.n}</button>`).join('')}<button class="chip lg" data-a="asTo" data-k="__new">+ 직접 입력</button></div>
-    <button class="card between" style="margin-top:16px;width:100%;text-align:left" data-a="asAuto"><div class="col gap2"><span style="font-size:13px;font-weight:500">보낸 뒤 안 열어보면 비우기 후보로</span><span class="t-cap" style="font-size:11px">보관함 › 공유 완료에 모여요</span></div><span class="toggle${st.auto ? ' on' : ''}"></span></button>
+    <button class="card between" style="margin-top:16px;width:100%;text-align:left" data-a="asAuto"><div class="col gap2"><span style="font-size:13px;font-weight:500">안 열어보면 정리 제안에</span></div><span class="toggle${st.auto ? ' on' : ''}"></span></button>
     <div class="row gap8" style="margin-top:16px"><button class="btn sub" style="flex:0 0 120px" data-a="asSave" data-skip="1">건너뛰기</button><button class="btn primary" data-a="asSave">저장</button></div>`;
   ui.shareCtx = { it, app, st }; ui.sheetBg = null;
   render();
@@ -820,7 +950,7 @@ async function runQueue(ids, opts) {
         applyResult(it, r);
       } catch (e) {
         if (e.code === 'NO_KEY') noKey = true;
-        it.pending = false; it.error = e.code === 'NO_KEY' ? 'API 키가 없어 분류하지 못했어요' : ('분류 실패: ' + (e.message || '').slice(0, 60));
+        it.pending = false; it.error = e.code === 'NO_KEY' ? 'API 키 없음' : ('분류 실패: ' + (e.message || '').slice(0, 60));
         it.cat = it.cat || S.cats[2]; it.sub = it.sub || '미분류'; it.title = '분류하지 못한 캡처'; it.summary = '직접 골라 주세요'; it.conf = 0;
       }
       if (S.queue && S.queue.ids.includes(id)) S.queue.done++;
@@ -833,7 +963,7 @@ async function runQueue(ids, opts) {
   if (!opts.single) {
     setTimeout(() => {
       S.queue = null;
-      if (noKey) { toast('API 키를 넣으면 AI가 분류해요', { a: 'go', label: '설정', id: '' }); }
+      if (noKey) { toast('API 키를 넣어 주세요', { a: 'go', label: '설정', id: '' }); }
       const dl = batch.find(i => i.deadline && dday(i) >= 0);
       if (cur().name === 'home') { if (dl) go('calSuggest', { id: dl.id }); else render(true); }
     }, 700);
@@ -880,7 +1010,12 @@ function act(a, d, el) {
     case 'skipOnb': S.onboarded = true; save(); return tabTo('home');
     case 'upload': if (c.name !== 'home') tabTo('home'); return pickFiles(true, fs => ingest(fs));
     case 'toggleCats': p.allCats = !p.allCats; return render();
-    case 'interest': return go('interest', { cat: d.k });
+    case 'interest': return go('zone', { z: zoneOf(d.k).id });
+    case 'zone': return go('zone', { z: d.k });
+    case 'zoneSub': return go('zone', { z: zoneOf(d.k).id, sub: d.s });
+    case 'zoneSubSel': p.sub = d.k; return render();
+    case 'mapFocus': p.focus = d.k; return render();
+    case 'hideNoti': S.session.cleared['n' + d.id] = 1; return render();
     case 'intSub': p.sub = d.k; return render();
     case 'collection': return go('collection', { cat: d.c, sub: d.k });
     case 'detail': return go('detail', { id: d.id });
@@ -903,7 +1038,7 @@ function act(a, d, el) {
         if (sim.length) p.total = Math.max(1, p.total);
       } else { it.reviewed = true; it.skipped = true; }
       save(); p.sel = null; p.simOn = true;
-      if (!needReview().length) { toast('확인할 캡처를 모두 정리했어요'); }
+      if (!needReview().length) { toast('분류 확인 완료'); }
       return render(true);
     }
     /* 취향 */
@@ -911,12 +1046,12 @@ function act(a, d, el) {
     case 'tasteCat': p.cat = d.k; return render();
     case 'collSel': { const its = live().filter(i => i.cat === p.cat && i.sub === p.sub); p.sel = p.sel || its.slice(0, 3).map(i => i.id); p.sel = p.sel.includes(d.id) ? p.sel.filter(x => x !== d.id) : [...p.sel, d.id]; return render(); }
     case 'collAll': { const its = live().filter(i => i.cat === p.cat && i.sub === p.sub); p.sel = (p.sel || []).length === its.length ? [] : its.map(i => i.id); return render(); }
-    case 'newColl': { const sel = p.sel || live().filter(i => i.cat === p.cat && i.sub === p.sub).slice(0, 3).map(i => i.id); if (!sel.length) return toast('먼저 캡처를 골라 주세요'); const n = (prompt('새 컬렉션 이름') || '').trim(); if (!n) return; sel.forEach(id => byId(id).sub = n); save(); return go('collection', { cat: p.cat, sub: n }, true); }
+    case 'newColl': { const sel = p.sel || live().filter(i => i.cat === p.cat && i.sub === p.sub).slice(0, 3).map(i => i.id); if (!sel.length) return toast('캡처를 골라 주세요'); const n = (prompt('새 컬렉션 이름') || '').trim(); if (!n) return; sel.forEach(id => byId(id).sub = n); save(); return go('collection', { cat: p.cat, sub: n }, true); }
     case 'shareSel': { const sel = p.sel || []; const first = byId(sel[0]) || live().find(i => i.cat === p.cat && i.sub === p.sub); return first && shareSheet(first); }
-    case 'todayToss': it.status = 'deleted'; it.deletedAt = Date.now(); save(); p.i = (p.i || 0) + 1; toast('비웠어요', { a: 'undoDel', label: '되돌리기', id: it.id }); return;
-    case 'todayKeep': it.status = 'kept'; save(); p.i = (p.i || 0) + 1; toast('간직으로 옮겼어요'); return;
+    case 'todayToss': it.status = 'deleted'; it.deletedAt = Date.now(); save(); p.i = (p.i || 0) + 1; toast('정리함', { a: 'undoDel', label: '되돌리기', id: it.id }); return;
+    case 'todayKeep': it.status = 'kept'; save(); p.i = (p.i || 0) + 1; toast('간직함'); return;
     case 'undoDel': it.status = 'active'; save(); ui.toast = null; if (c.name === 'today') p.i = Math.max(0, (p.i || 1) - 1); return render(true);
-    case 'shareReport': if (navigator.share) { navigator.share({ title: 'CUE! 월간 취향 리포트', text: `${S.name}님의 ${new Date().getMonth() + 1}월은 ${topKw(monthItems(0)).map(k => k[0]).join(' · ')}` }).catch(() => { }); } else toast('리포트 이미지를 저장했어요'); return;
+    case 'shareReport': if (navigator.share) { navigator.share({ title: 'CUE! 월간 취향 리포트', text: `${S.name}님의 ${new Date().getMonth() + 1}월은 ${topKw(monthItems(0)).map(k => k[0]).join(' · ')}` }).catch(() => { }); } else toast('이미지 저장 완료'); return;
     /* 찾기 */
     case 'clue': { p.f = p.f || {}; p.f[d.k] = p.f[d.k] === d.v ? null : d.v; return render(true); }
     case 'clearSearch': p.q = ''; p.f = {}; return render(true);
@@ -928,25 +1063,25 @@ function act(a, d, el) {
     case 'shareTo': return afterShareSheet(it, d.app, d.k || null);
     case 'asTo': { const ctx = ui.shareCtx; if (d.k === '__new') { const n = (prompt('받는 사람') || '').trim(); if (n) { if (!CONTACTS.find(x => x.n === n)) CONTACTS.push({ n, c: '#8a8a90' }); ctx.st.to = n; } } else ctx.st.to = ctx.st.to === d.k ? null : d.k; return render(); }
     case 'asAuto': ui.shareCtx.st.auto = !ui.shareCtx.st.auto; return render();
-    case 'asSave': { const { it: x, app, st } = ui.shareCtx; x.shared = x.shared || []; x.shared.push({ app, to: d.skip ? null : st.to, at: Date.now() }); x.lastOpened = Date.now() - 1000; save(); ui.sheet = null; return toast(st.to && !d.skip ? `${st.to}에게 보낸 기록을 남겼어요` : '공유 기록을 남겼어요'); }
-    case 'saveImg': downloadImg(it); ui.sheet = null; return toast('사진을 저장했어요');
-    case 'copyImg': ui.sheet = null; try { fetch(src(it)).then(r => r.blob()).then(b => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => { }); } catch (e) { } return toast('복사했어요');
+    case 'asSave': { const { it: x, app, st } = ui.shareCtx; x.shared = x.shared || []; x.shared.push({ app, to: d.skip ? null : st.to, at: Date.now() }); x.lastOpened = Date.now() - 1000; save(); ui.sheet = null; return toast('공유 기록 저장'); }
+    case 'saveImg': downloadImg(it); ui.sheet = null; return toast('저장 완료');
+    case 'copyImg': ui.sheet = null; try { fetch(src(it)).then(r => r.blob()).then(b => navigator.clipboard.write([new ClipboardItem({ [b.type]: b })])).catch(() => { }); } catch (e) { } return toast('복사 완료');
     case 'calbak': if (!it.deadline) { const v = prompt('언제까지 쓸 캡처인가요? (예: 2026-12-04 10:00)', ymd(Date.now() + DAY)); if (!v) return; const [dd, tt] = v.trim().split(/\s+/); if (!/^\d{4}-\d{2}-\d{2}$/.test(dd)) return toast('날짜 형식을 확인해 주세요'); it.deadline = { date: dd, time: tt || null, label: it.title, kind: '일정' }; save(); } return go('calSuggest', { id: it.id });
     case 'move': return moveSheet(it);
     case 'moveTo': ui.moveSel = d.k; it.cat = d.k; return moveSheet(it);
-    case 'moveSave': { const v = (document.getElementById('subIn') || {}).value; it.cat = ui.moveSel || it.cat; if (v) it.sub = v.trim(); it.reviewed = true; S.rules.push({ hint: it.sub, cat: it.cat }); save(); ui.sheet = null; return toast(`${it.cat} › ${it.sub}(으)로 옮겼어요`); }
-    case 'markDone': it.status = it.status === 'done' ? 'active' : 'done'; save(); return toast(it.status === 'done' ? "'다 쓴 것'으로 옮겼어요" : '되돌렸어요');
+    case 'moveSave': { const v = (document.getElementById('subIn') || {}).value; it.cat = ui.moveSel || it.cat; if (v) it.sub = v.trim(); it.reviewed = true; S.rules.push({ hint: it.sub, cat: it.cat }); save(); ui.sheet = null; return toast(`${zoneOf(it.cat).name} › ${it.sub}로 이동`); }
+    case 'markDone': it.status = it.status === 'done' ? 'active' : 'done'; save(); return toast(it.status === 'done' ? '다 쓴 것으로 이동' : '되돌림');
     case 'memo': { const v = prompt('메모', it.memo || ''); if (v == null) return; it.memo = v.trim(); save(); return render(); }
-    case 'more': case 'detailMore': case 'detailOpen': if (c.name === 'coupon') return go('detail', { id: p.id }); return toast('준비 중인 메뉴예요');
+    case 'more': case 'detailMore': case 'detailOpen': if (c.name === 'coupon') return go('detail', { id: p.id }); return toast('준비 중');
     /* 캘린더 */
     case 'remSel': { p.rem = p.rem || ['당일 아침 9시', '하루 전']; p.rem = p.rem.includes(d.k) ? p.rem.filter(x => x !== d.k) : [...p.rem, d.k]; return render(); }
     case 'calTog': if (d.k === 'autoDone') p.autoDone = p.autoDone === false; else p.device = !p.device; return render();
-    case 'calSave': { it.calbak = { rem: p.rem || ['당일 아침 9시', '하루 전'], autoDone: p.autoDone !== false }; save(); if (p.device) downloadICS(it); stack = [{ name: 'calendar', p: { sel: parseYmd(it.deadline.date) } }]; render(true); return toast('캘박했어요 · 기한 날 알려드릴게요'); }
+    case 'calSave': { it.calbak = { rem: p.rem || ['당일 아침 9시', '하루 전'], autoDone: p.autoDone !== false }; save(); if (p.device) downloadICS(it); stack = [{ name: 'calendar', p: { sel: parseYmd(it.deadline.date) } }]; render(true); return toast('캘박 완료'); }
     case 'calMode': p.mode = d.k; return render();
     case 'calOff': p.off = (p.off || 0) + (+d.k); return render();
     case 'calDay': p.sel = +d.t; return render();
-    case 'couponDone': it.status = 'done'; save(); back(); return toast("'다 쓴 것'으로 옮겼어요");
-    case 'postpone': it.deadline.date = ymd(parseYmd(it.deadline.date) + DAY); save(); render(); return toast('하루 미뤘어요');
+    case 'couponDone': it.status = 'done'; save(); back(); return toast('다 쓴 것으로 이동');
+    case 'postpone': it.deadline.date = ymd(parseYmd(it.deadline.date) + DAY); save(); render(); return toast('하루 미룸');
     /* 보관함 */
     case 'statList': return go('list', { k: d.k });
     case 'pickDel': return go('pickDel', { k: d.k });
@@ -963,15 +1098,15 @@ function act(a, d, el) {
       sel.forEach(id => { const x = byId(id); if (!x) return; if (g.shared.includes(x)) tally.shared++; else if (g.expired.includes(x)) tally.expired++; else tally.old++; x.status = 'deleted'; x.deletedAt = Date.now(); });
       S.session.keptNow = 0; save(); ui.alert = null; return go('cleared', { ids: sel, tally }, true);
     }
-    case 'undoClear': p.ids.forEach(id => { const x = byId(id); if (x) x.status = 'active'; }); save(); tabTo('archive'); return toast(`${p.ids.length}장을 되돌렸어요`);
-    case 'oneByOne': { const g = cleanGroups(); const labels = {}; g.shared.forEach(i => labels[i.id] = '공유 완료'); g.expired.forEach(i => labels[i.id] = '기한 지남'); g.old.forEach(i => labels[i.id] = '오래 안 봄'); const ids = Object.keys(labels); if (!ids.length) return toast('비울 후보가 없어요'); S.session.keptNow = 0; return go('oneByOne', { ids, labels, i: 0, del: [] }); }
+    case 'undoClear': p.ids.forEach(id => { const x = byId(id); if (x) x.status = 'active'; }); save(); tabTo('archive'); return toast(`${p.ids.length}장 되돌림`);
+    case 'oneByOne': { const g = cleanGroups(); const labels = {}; g.shared.forEach(i => labels[i.id] = '공유 완료'); g.expired.forEach(i => labels[i.id] = '기한 지남'); g.old.forEach(i => labels[i.id] = '오래 안 봄'); const ids = Object.keys(labels); if (!ids.length) return toast('정리할 캡처가 없어요'); S.session.keptNow = 0; return go('oneByOne', { ids, labels, i: 0, del: [] }); }
     case 'obDel': case 'obKeep': {
       const id = p.ids[p.i]; if (a === 'obDel') p.del.push(id); else { const x = byId(id); x.status = 'kept'; S.session.keptNow = (S.session.keptNow || 0) + 1; save(); }
       p.i++;
-      if (p.i >= p.ids.length) { if (p.del.length) return go('pickDel', { k: 'all', sel: p.del }, true); back(); return toast('모두 살펴봤어요'); }
+      if (p.i >= p.ids.length) { if (p.del.length) return go('pickDel', { k: 'all', sel: p.del }, true); back(); return toast('다 봤어요'); }
       return render(true);
     }
-    case 'askYes': it.shared.push({ app: '카카오톡', to: CONTACTS[0].n, at: Date.now() }); save(); return toast(`${CONTACTS[0].n}에게 보낸 기록을 남겼어요`);
+    case 'askYes': it.shared.push({ app: '카카오톡', to: CONTACTS[0].n, at: Date.now() }); save(); return toast('공유 기록 저장');
     case 'askOther': return afterShareSheet(it, '카카오톡', null);
     case 'askNo': it.askDismissed = true; save(); return render();
     /* 설정 */
